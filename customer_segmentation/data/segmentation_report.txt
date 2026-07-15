@@ -1,0 +1,74 @@
+============================================================
+CUSTOMER SEGMENTATION ANALYSIS REPORT
+IIT Jammu - Data Science and AI Internship
+============================================================
+
+Total Customers: 1000
+Number of Clusters: 4
+Silhouette Score: 0.155
+Inertia: 4357.75
+
+CLUSTER DISTRIBUTION:
+----------------------------------------
+Cluster 0: 105 customers (10.5%)
+Cluster 1: 386 customers (38.6%)
+Cluster 2: 208 customers (20.8%)
+Cluster 3: 301 customers (30.1%)
+
+CLUSTER PROFILES:
+----------------------------------------
+
+Cluster 0:
+  Age: 41.2 years
+  Annual Income: $47,556
+  Spending Score: 70.4/100
+  Purchase Frequency: 4.9 times
+  Loyalty: 2.0 years
+
+Cluster 1:
+  Age: 39.5 years
+  Annual Income: $48,528
+  Spending Score: 73.7/100
+  Purchase Frequency: 5.2 times
+  Loyalty: 1.9 years
+
+Cluster 2:
+  Age: 41.6 years
+  Annual Income: $26,870
+  Spending Score: 42.6/100
+  Purchase Frequency: 4.1 times
+  Loyalty: 3.7 years
+
+Cluster 3:
+  Age: 38.5 years
+  Annual Income: $73,429
+  Spending Score: 93.8/100
+  Purchase Frequency: 5.2 times
+  Loyalty: 2.7 years
+
+MARKETING STRATEGIES:
+----------------------------------------
+
+Cluster 0: High-Value Occasional Buyers
+  Focus: Increase Purchase Frequency
+  Channels: Email, Social Media, Retargeting Ads
+  Messaging: Special promotions, limited-time offers, product recommendations
+  Offers: Combo deals, free shipping on next purchase
+
+Cluster 1: Premium Loyal Customers
+  Focus: Retention and Loyalty Rewards
+  Channels: Email, Mobile App, SMS
+  Messaging: Exclusive VIP offers, early access to new products, loyalty points
+  Offers: Premium membership, referral bonuses, birthday rewards
+
+Cluster 2: Low Engagement Customers
+  Focus: Re-engagement and Reactivation
+  Channels: SMS, Push Notifications, Email
+  Messaging: We miss you! Special comeback offers
+  Offers: First purchase discount, free trial, limited-time deals
+
+Cluster 3: Premium Loyal Customers
+  Focus: Retention and Loyalty Rewards
+  Channels: Email, Mobile App, SMS
+  Messaging: Exclusive VIP offers, early access to new products, loyalty points
+  Offers: Premium membership, referral bonuses, birthday rewards
