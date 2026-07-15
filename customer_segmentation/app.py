@@ -3,6 +3,9 @@ IIT Jammu - Data Science & AI Internship Individual Project
 Name: Ayush Shukla
 Domain: Data Science & Artificial Intelligence
 Project: Customer Segmentation for Targeted Marketing
+
+Professional Customer Segmentation Dashboard
+With Interactive Visualizations, Manual Entry, and Documentation
 """
 
 import streamlit as st
@@ -16,272 +19,487 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score, confusion_matrix, roc_curve, auc, classification_report
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
-import pickle
-import os
-from math import pi
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 from datetime import datetime
 import warnings
+import io
+import base64
 warnings.filterwarnings('ignore')
 
-# Page Configuration
+# ============================================================================
+# PAGE CONFIGURATION
+# ============================================================================
 st.set_page_config(
-    page_title="Customer Segmentation - Ayush Shukla",
+    page_title="Customer Segmentation Dashboard - Ayush Shukla",
     page_icon="🎯",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS
+# ============================================================================
+# CUSTOM CSS
+# ============================================================================
 st.markdown("""
     <style>
+    /* Main Header */
     .main-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 2rem;
-        border-radius: 10px;
+        padding: 1.5rem 2rem;
+        border-radius: 12px;
         color: white;
-        text-align: center;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
     }
     .main-header h1 {
-        font-size: 2.8rem;
+        font-size: 2.2rem;
         margin: 0;
         font-weight: 700;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
     }
     .main-header h3 {
-        font-size: 1.4rem;
-        margin: 0.5rem 0;
+        font-size: 1.1rem;
+        margin: 0.3rem 0;
         font-weight: 300;
         opacity: 0.95;
     }
+    .main-header p {
+        font-size: 0.9rem;
+        margin: 0.3rem 0 0 0;
+        opacity: 0.9;
+    }
+    
+    /* Section Headers */
     .section-header {
-        font-size: 1.8rem;
+        font-size: 1.5rem;
         font-weight: 600;
-        color: #333;
+        color: #2c3e50;
         border-bottom: 3px solid #667eea;
         padding-bottom: 0.5rem;
-        margin: 2rem 0 1.5rem 0;
+        margin: 1.5rem 0 1rem 0;
     }
+    
+    /* Metric Cards */
     .metric-card {
         background: white;
-        padding: 1.2rem;
+        padding: 1rem;
         border-radius: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         text-align: center;
         border-top: 4px solid #667eea;
-        transition: transform 0.3s;
+        transition: transform 0.2s;
     }
     .metric-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
     .metric-value {
-        font-size: 2rem;
+        font-size: 1.8rem;
         font-weight: 700;
         color: #667eea;
     }
     .metric-label {
-        font-size: 0.9rem;
-        color: #666;
-        margin-top: 0.3rem;
+        font-size: 0.85rem;
+        color: #7f8c8d;
+        margin-top: 0.2rem;
     }
+    
+    /* Cluster Cards */
     .cluster-card {
         background: #f8f9fa;
-        padding: 1rem;
+        padding: 1rem 1.2rem;
         border-radius: 8px;
         margin: 0.5rem 0;
         border-left: 4px solid #667eea;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
+    
+    /* Info Boxes */
+    .info-box {
+        background: #e8f4fd;
+        padding: 1rem 1.2rem;
+        border-radius: 8px;
+        border-left: 4px solid #3498db;
+        margin: 1rem 0;
+    }
+    .success-box {
+        background: #e8f8f0;
+        padding: 1rem 1.2rem;
+        border-radius: 8px;
+        border-left: 4px solid #27ae60;
+        margin: 1rem 0;
+    }
+    .warning-box {
+        background: #fef9e7;
+        padding: 1rem 1.2rem;
+        border-radius: 8px;
+        border-left: 4px solid #f39c12;
+        margin: 1rem 0;
+    }
+    
+    /* Documentation Section */
+    .doc-section {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        margin: 1rem 0;
+    }
+    .doc-section h4 {
+        color: #2c3e50;
+        margin-top: 0;
+    }
+    
+    /* Footer */
     .footer {
         text-align: center;
-        padding: 2rem 0;
-        margin-top: 3rem;
-        border-top: 1px solid #e0e0e0;
-        color: #666;
-        font-size: 0.9rem;
+        padding: 1.5rem 0;
+        margin-top: 2rem;
+        border-top: 1px solid #ecf0f1;
+        color: #95a5a6;
+        font-size: 0.85rem;
+    }
+    .footer strong {
+        color: #667eea;
+    }
+    
+    /* Sidebar */
+    .sidebar-section {
+        padding: 0.5rem 0;
+    }
+    .sidebar-section h4 {
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
     }
     </style>
 """, unsafe_allow_html=True)
 
-# Header
-st.markdown(f"""
-    <div class="main-header">
-        <h1>🎯 Customer Segmentation for Targeted Marketing</h1>
-        <h3>IIT Jammu - Data Science & AI Internship</h3>
-        <p>👨‍🎓 <strong>Name:</strong> Ayush Shukla | 📊 <strong>Domain:</strong> Data Science & Artificial Intelligence</p>
-        <p>📅 {datetime.now().strftime('%B %d, %Y')}</p>
-    </div>
-""", unsafe_allow_html=True)
-
-# Initialize session state
+# ============================================================================
+# SESSION STATE INITIALIZATION
+# ============================================================================
 if 'df' not in st.session_state:
     st.session_state.df = None
 if 'clustered' not in st.session_state:
     st.session_state.clustered = False
+if 'cluster_labels' not in st.session_state:
+    st.session_state.cluster_labels = None
 if 'kmeans_model' not in st.session_state:
     st.session_state.kmeans_model = None
 if 'scaler' not in st.session_state:
     st.session_state.scaler = None
-if 'manual_entry' not in st.session_state:
-    st.session_state.manual_entry = []
+if 'manual_entries' not in st.session_state:
+    st.session_state.manual_entries = []
+if 'selected_features' not in st.session_state:
+    st.session_state.selected_features = []
+if 'n_clusters' not in st.session_state:
+    st.session_state.n_clusters = 4
 
-# Sidebar
+# ============================================================================
+# HEADER
+# ============================================================================
+st.markdown(f"""
+    <div class="main-header">
+        <h1>🎯 Customer Segmentation Dashboard</h1>
+        <h3>IIT Jammu - Data Science & AI Internship | Ayush Shukla</h3>
+        <p>📅 {datetime.now().strftime('%B %d, %Y')} | 📊 AI-Powered Customer Intelligence</p>
+    </div>
+""", unsafe_allow_html=True)
+
+# ============================================================================
+# SIDEBAR - Model Configuration
+# ============================================================================
 with st.sidebar:
-    st.markdown("### 👤 Project Information")
-    st.info("""
-    👨‍🎓 **Name:** Ayush Shukla  
-    🎓 **Program:** Data Science & AI Internship  
-    🏫 **Institute:** IIT Jammu  
-    📊 **Project:** Individual Project
-    """)
-    
+    st.markdown("### ⚙️ Model Configuration")
     st.markdown("---")
     
-    # Data Source Selection
-    st.markdown("### 📊 Data Input")
-    data_source = st.radio(
-        "Select Data Source",
-        ["Upload CSV", "Manual Entry", "Sample Data"],
-        help="Choose how to input customer data"
-    )
-    
-    st.markdown("---")
-    
-    if data_source == "Upload CSV":
-        uploaded_file = st.file_uploader(
-            "Upload Customer Data (CSV)",
-            type=['csv'],
-            help="Upload a CSV file with customer data"
-        )
-        if uploaded_file:
-            df = pd.read_csv(uploaded_file)
-            st.session_state.df = df
-            st.success(f"✅ Loaded {len(df)} customers")
-    
-    elif data_source == "Manual Entry":
-        st.markdown("### ✏️ Manual Customer Entry")
-        st.markdown("Enter customer details manually:")
-        
-        # Input fields
-        col1, col2 = st.columns(2)
-        with col1:
-            age = st.number_input("Age", 18, 80, 35)
-            annual_income = st.number_input("Annual Income ($)", 15000, 150000, 50000)
-            spending_score = st.slider("Spending Score (1-100)", 1, 100, 50)
-            purchase_frequency = st.number_input("Purchase Frequency (per month)", 0, 20, 5)
-        with col2:
-            avg_order_value = st.number_input("Avg Order Value ($)", 10, 300, 100)
-            days_since_purchase = st.number_input("Days Since Last Purchase", 0, 180, 30)
-            loyalty_years = st.number_input("Loyalty Years", 0, 15, 3)
-            satisfaction_score = st.slider("Satisfaction Score (1-5)", 1.0, 5.0, 4.0, 0.1)
-        
-        if st.button("➕ Add Customer", use_container_width=True):
-            customer = {
-                'age': age,
-                'annual_income': annual_income,
-                'spending_score': spending_score,
-                'purchase_frequency': purchase_frequency,
-                'avg_order_value': avg_order_value,
-                'days_since_last_purchase': days_since_purchase,
-                'loyalty_years': loyalty_years,
-                'satisfaction_score': satisfaction_score
-            }
-            st.session_state.manual_entry.append(customer)
-            st.success(f"✅ Customer added! Total: {len(st.session_state.manual_entry)}")
-        
-        # Show manual entries
-        if st.session_state.manual_entry:
-            st.markdown("### 📋 Manual Entries")
-            manual_df = pd.DataFrame(st.session_state.manual_entry)
-            st.dataframe(manual_df, use_container_width=True)
-            
-            if st.button("📊 Use Manual Data", use_container_width=True):
-                st.session_state.df = manual_df
-                st.success(f"✅ Using {len(manual_df)} manually entered customers")
-    
-    else:  # Sample Data
-        if st.button("📊 Generate Sample Data", use_container_width=True):
-            np.random.seed(42)
-            n_samples = 500
-            
-            sample_data = {
-                'customer_id': range(1, n_samples + 1),
-                'age': np.random.normal(40, 15, n_samples).astype(int),
-                'annual_income': np.random.normal(50000, 20000, n_samples).astype(int),
-                'spending_score': np.random.normal(50, 25, n_samples).astype(int),
-                'purchase_frequency': np.random.poisson(5, n_samples),
-                'avg_order_value': np.random.normal(100, 50, n_samples).astype(int),
-                'days_since_last_purchase': np.random.exponential(30, n_samples).astype(int),
-                'loyalty_years': np.random.exponential(3, n_samples).astype(int),
-                'satisfaction_score': np.random.normal(4, 1, n_samples).clip(1, 5)
-            }
-            
-            df_sample = pd.DataFrame(sample_data)
-            df_sample['spending_score'] = (df_sample['annual_income'] / 1000 + 
-                                          df_sample['purchase_frequency'] * 5 + 
-                                          np.random.normal(0, 10, n_samples)).astype(int)
-            df_sample['spending_score'] = df_sample['spending_score'].clip(1, 100)
-            df_sample['avg_order_value'] = (df_sample['annual_income'] / 500 + 
-                                           np.random.normal(0, 20, n_samples)).astype(int)
-            df_sample['avg_order_value'] = df_sample['avg_order_value'].clip(10, 300)
-            
-            st.session_state.df = df_sample
-            st.success(f"✅ Generated {len(df_sample)} sample customers")
+    # Project Info
+    with st.expander("👤 Project Info", expanded=False):
+        st.markdown("""
+        **Name:** Ayush Shukla  
+        **Domain:** Data Science & AI  
+        **Institute:** IIT Jammu  
+        **Project:** Individual Project
+        """)
     
     st.markdown("---")
     
     # Model Parameters
+    st.markdown("#### 🎯 Clustering Parameters")
+    
+    n_clusters = st.slider(
+        "Number of Clusters (k)",
+        min_value=2,
+        max_value=8,
+        value=st.session_state.n_clusters,
+        help="Select the number of customer segments to identify"
+    )
+    st.session_state.n_clusters = n_clusters
+    
+    # Feature Selection
+    st.markdown("#### 📊 Feature Selection")
+    default_features = ['age', 'annual_income', 'spending_score', 
+                       'purchase_frequency', 'avg_order_value', 
+                       'days_since_last_purchase', 'loyalty_years']
+    
     if st.session_state.df is not None:
-        st.markdown("### ⚙️ Model Parameters")
-        n_clusters = st.slider(
-            "Number of Clusters (k)",
-            min_value=2,
-            max_value=8,
-            value=4,
-            help="Select the number of customer segments"
-        )
-        
-        # Feature selection
-        default_features = ['age', 'annual_income', 'spending_score', 
-                           'purchase_frequency', 'avg_order_value', 
-                           'days_since_last_purchase', 'loyalty_years']
-        
         available_features = [col for col in default_features if col in st.session_state.df.columns]
-        
         if available_features:
             selected_features = st.multiselect(
-                "Select Features",
+                "Select Features for Clustering",
                 options=available_features,
-                default=available_features[:4] if len(available_features) >= 4 else available_features
+                default=available_features[:4] if len(available_features) >= 4 else available_features,
+                help="Choose the attributes to use for customer segmentation"
             )
-        
-        run_clustering = st.button("🚀 Run Segmentation", use_container_width=True)
+            st.session_state.selected_features = selected_features
+    
+    st.markdown("---")
+    
+    # Run Button
+    if st.session_state.df is not None and st.session_state.selected_features:
+        run_button = st.button("🚀 Run Segmentation", use_container_width=True, type="primary")
+    else:
+        run_button = False
+        if st.session_state.df is None:
+            st.info("📂 Please add data first (Upload, Manual Entry, or Sample Data)")
+        elif not st.session_state.selected_features:
+            st.warning("⚠️ Please select at least one feature for clustering")
 
-# Main Content
+# ============================================================================
+# MAIN CONTENT
+# ============================================================================
+
+# ============================================================================
+# SECTION 1: DATA INPUT
+# ============================================================================
+st.markdown('<div class="section-header">📊 Data Input</div>', unsafe_allow_html=True)
+
+# Create tabs for different input methods
+input_tab1, input_tab2, input_tab3 = st.tabs(["📁 Upload CSV", "✏️ Manual Entry", "📊 Sample Data"])
+
+# Tab 1: Upload CSV
+with input_tab1:
+    st.markdown("### Upload Customer Data File")
+    uploaded_file = st.file_uploader(
+        "Choose a CSV file",
+        type=['csv'],
+        help="Upload a CSV file with customer demographic and behavioral data",
+        label_visibility="collapsed"
+    )
+    
+    if uploaded_file is not None:
+        try:
+            df_upload = pd.read_csv(uploaded_file)
+            st.session_state.df = df_upload
+            
+            st.success(f"✅ Data loaded successfully! **{len(df_upload)}** customers found.")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                st.metric("Total Customers", len(df_upload))
+            with col2:
+                st.metric("Features", len(df_upload.columns))
+            
+            with st.expander("📋 Data Preview", expanded=False):
+                st.dataframe(df_upload.head(10), use_container_width=True)
+                
+                # Show column info
+                col_info = pd.DataFrame({
+                    'Column': df_upload.columns,
+                    'Type': df_upload.dtypes.values,
+                    'Non-Null': df_upload.notnull().sum().values,
+                    'Null %': (df_upload.isnull().sum() / len(df_upload) * 100).round(2).values
+                })
+                st.dataframe(col_info, use_container_width=True)
+                
+        except Exception as e:
+            st.error(f"❌ Error loading file: {str(e)}")
+
+# Tab 2: Manual Entry
+with input_tab2:
+    st.markdown("### ✏️ Manual Customer Entry")
+    st.markdown("Enter customer details individually to build your dataset.")
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        age = st.number_input("Age", 18, 80, 35, key="manual_age")
+        annual_income = st.number_input("Annual Income ($)", 15000, 150000, 50000, key="manual_income", step=1000)
+        spending_score = st.slider("Spending Score (1-100)", 1, 100, 50, key="manual_spending")
+    
+    with col2:
+        purchase_frequency = st.number_input("Purchase Frequency (per month)", 0, 20, 5, key="manual_freq")
+        avg_order_value = st.number_input("Avg Order Value ($)", 10, 300, 100, key="manual_order", step=5)
+        days_since_purchase = st.number_input("Days Since Last Purchase", 0, 180, 30, key="manual_days")
+    
+    with col3:
+        loyalty_years = st.number_input("Loyalty Years", 0, 15, 3, key="manual_loyalty", step=1)
+        satisfaction_score = st.slider("Satisfaction Score (1-5)", 1.0, 5.0, 4.0, 0.1, key="manual_satisfaction")
+        customer_id = len(st.session_state.manual_entries) + 1
+    
+    if st.button("➕ Add Customer to Dataset", use_container_width=True):
+        customer = {
+            'customer_id': customer_id,
+            'age': age,
+            'annual_income': annual_income,
+            'spending_score': spending_score,
+            'purchase_frequency': purchase_frequency,
+            'avg_order_value': avg_order_value,
+            'days_since_last_purchase': days_since_purchase,
+            'loyalty_years': loyalty_years,
+            'satisfaction_score': satisfaction_score
+        }
+        st.session_state.manual_entries.append(customer)
+        st.success(f"✅ Customer #{customer_id} added successfully!")
+    
+    # Show manual entries
+    if st.session_state.manual_entries:
+        st.markdown("### 📋 Manual Entries")
+        manual_df = pd.DataFrame(st.session_state.manual_entries)
+        st.dataframe(manual_df, use_container_width=True)
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            st.metric("Total Manual Entries", len(manual_df))
+        
+        with col2:
+            if st.button("📊 Use Manual Data for Analysis", use_container_width=True, type="primary"):
+                st.session_state.df = manual_df
+                st.success(f"✅ Using {len(manual_df)} manually entered customers for analysis!")
+                st.rerun()
+        
+        if st.button("🗑️ Clear All Manual Entries", use_container_width=True):
+            st.session_state.manual_entries = []
+            st.success("✅ All manual entries cleared!")
+            st.rerun()
+
+# Tab 3: Sample Data
+with input_tab3:
+    st.markdown("### 📊 Generate Sample Data")
+    st.markdown("Generate synthetic customer data for testing and demonstration.")
+    
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        sample_size = st.number_input("Number of Customers", 100, 2000, 500, step=100, key="sample_size")
+    
+    with col2:
+        random_seed = st.number_input("Random Seed", 1, 100, 42, key="sample_seed")
+    
+    with col3:
+        st.markdown("####")
+        if st.button("📊 Generate Sample Data", use_container_width=True, type="primary"):
+            with st.spinner("Generating sample data..."):
+                np.random.seed(random_seed)
+                n = sample_size
+                
+                sample_data = {
+                    'customer_id': range(1, n + 1),
+                    'age': np.random.normal(40, 15, n).astype(int),
+                    'annual_income': np.random.normal(50000, 20000, n).astype(int),
+                    'spending_score': np.random.normal(50, 25, n).astype(int),
+                    'purchase_frequency': np.random.poisson(5, n),
+                    'avg_order_value': np.random.normal(100, 50, n).astype(int),
+                    'days_since_last_purchase': np.random.exponential(30, n).astype(int),
+                    'loyalty_years': np.random.exponential(3, n).astype(int),
+                    'satisfaction_score': np.random.normal(4, 1, n).clip(1, 5)
+                }
+                
+                df_sample = pd.DataFrame(sample_data)
+                
+                # Create realistic correlations
+                df_sample['spending_score'] = (df_sample['annual_income'] / 1000 + 
+                                              df_sample['purchase_frequency'] * 5 + 
+                                              np.random.normal(0, 10, n)).astype(int)
+                df_sample['spending_score'] = df_sample['spending_score'].clip(1, 100)
+                df_sample['avg_order_value'] = (df_sample['annual_income'] / 500 + 
+                                               np.random.normal(0, 20, n)).astype(int)
+                df_sample['avg_order_value'] = df_sample['avg_order_value'].clip(10, 300)
+                
+                # Create distinct segments
+                mask1 = (df_sample['annual_income'] > 60000) & (df_sample['purchase_frequency'] > 7)
+                df_sample.loc[mask1, 'spending_score'] = df_sample.loc[mask1, 'spending_score'] * 1.3
+                
+                mask2 = (df_sample['annual_income'] < 40000) & (df_sample['purchase_frequency'] < 3)
+                df_sample.loc[mask2, 'spending_score'] = df_sample.loc[mask2, 'spending_score'] * 0.7
+                
+                st.session_state.df = df_sample
+                
+                st.success(f"✅ Sample data generated successfully! **{n}** customers created.")
+                
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.metric("Total Customers", n)
+                with col2:
+                    st.metric("Features", len(df_sample.columns))
+                
+                with st.expander("📋 Sample Data Preview", expanded=True):
+                    st.dataframe(df_sample.head(10), use_container_width=True)
+                    
+                    # Download sample data
+                    csv = df_sample.to_csv(index=False)
+                    st.download_button(
+                        label="📥 Download Sample Data (CSV)",
+                        data=csv,
+                        file_name=f"sample_customer_data_{datetime.now().strftime('%Y%m%d')}.csv",
+                        mime="text/csv",
+                        use_container_width=True
+                    )
+
+# ============================================================================
+# SECTION 2: DATA EXPLORATION (if data exists)
+# ============================================================================
 if st.session_state.df is not None:
     df = st.session_state.df.copy()
     
-    # Display dataset info
-    col1, col2, col3 = st.columns(3)
+    st.markdown('<div class="section-header">📈 Data Exploration</div>', unsafe_allow_html=True)
+    
+    # Basic stats
+    col1, col2, col3, col4 = st.columns(4)
     with col1:
-        st.metric("📊 Total Customers", len(df))
+        st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">{len(df)}</div>
+                <div class="metric-label">Total Customers</div>
+            </div>
+        """, unsafe_allow_html=True)
     with col2:
-        st.metric("📈 Features", len(df.columns))
+        numeric_cols = len(df.select_dtypes(include=[np.number]).columns)
+        st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">{numeric_cols}</div>
+                <div class="metric-label">Numeric Features</div>
+            </div>
+        """, unsafe_allow_html=True)
     with col3:
-        st.metric("🔢 Data Points", df.size)
+        missing = df.isnull().sum().sum()
+        st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">{missing}</div>
+                <div class="metric-label">Missing Values</div>
+            </div>
+        """, unsafe_allow_html=True)
+    with col4:
+        memory = df.memory_usage(deep=True).sum() / 1024
+        st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-value">{memory:.1f} KB</div>
+                <div class="metric-label">Memory Usage</div>
+            </div>
+        """, unsafe_allow_html=True)
     
-    # Data preview
-    with st.expander("📋 Data Preview", expanded=False):
-        st.dataframe(df.head(10), use_container_width=True)
+    # Data Summary
+    with st.expander("📊 Data Summary", expanded=False):
+        st.dataframe(df.describe(), use_container_width=True)
     
-    # Run clustering
-    if 'run_clustering' in locals() and run_clustering and selected_features:
-        with st.spinner("🔄 Running clustering algorithm..."):
+    # ============================================================================
+    # SECTION 3: CLUSTERING ANALYSIS
+    # ============================================================================
+    if run_button and st.session_state.selected_features:
+        with st.spinner("🔄 Running clustering analysis..."):
             # Prepare data
-            X = df[selected_features].copy()
+            features = st.session_state.selected_features
+            X = df[features].copy()
             X = X.fillna(X.mean())
             
             # Scale features
@@ -290,9 +508,10 @@ if st.session_state.df is not None:
             st.session_state.scaler = scaler
             
             # Apply K-Means
-            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10, max_iter=300)
             df['cluster'] = kmeans.fit_predict(X_scaled)
             st.session_state.kmeans_model = kmeans
+            st.session_state.cluster_labels = df['cluster']
             
             # Calculate metrics
             silhouette = silhouette_score(X_scaled, df['cluster'])
@@ -301,10 +520,10 @@ if st.session_state.df is not None:
             st.session_state.df = df
             st.session_state.clustered = True
             
-            # Display metrics
-            st.markdown("### 📊 Performance Metrics")
-            col1, col2, col3, col4 = st.columns(4)
+            st.markdown('<div class="section-header">🎯 Segmentation Results</div>', unsafe_allow_html=True)
             
+            # Display metrics
+            col1, col2, col3, col4 = st.columns(4)
             with col1:
                 st.markdown(f"""
                     <div class="metric-card">
@@ -312,7 +531,6 @@ if st.session_state.df is not None:
                         <div class="metric-label">Clusters</div>
                     </div>
                 """, unsafe_allow_html=True)
-            
             with col2:
                 st.markdown(f"""
                     <div class="metric-card">
@@ -320,7 +538,6 @@ if st.session_state.df is not None:
                         <div class="metric-label">Silhouette Score</div>
                     </div>
                 """, unsafe_allow_html=True)
-            
             with col3:
                 st.markdown(f"""
                     <div class="metric-card">
@@ -328,7 +545,6 @@ if st.session_state.df is not None:
                         <div class="metric-label">Inertia</div>
                     </div>
                 """, unsafe_allow_html=True)
-            
             with col4:
                 st.markdown(f"""
                     <div class="metric-card">
@@ -339,32 +555,37 @@ if st.session_state.df is not None:
             
             st.success("✅ Clustering completed successfully!")
             
-            # Create tabs for all visualizations
-            tabs = st.tabs([
+            # ============================================================================
+            # SECTION 4: VISUALIZATIONS
+            # ============================================================================
+            st.markdown('<div class="section-header">📊 Visualizations</div>', unsafe_allow_html=True)
+            
+            # Create tabs for visualizations
+            viz_tabs = st.tabs([
                 "📊 Cluster Distribution",
-                "📈 Cluster Analysis",
-                "🎨 Visualizations",
-                "🎯 Marketing Strategies",
+                "📈 Cluster Profiles",
+                "🎨 PCA Visualization",
+                "🔥 Correlation Analysis",
                 "📊 ROC & Confusion Matrix",
-                "💾 Download Results"
+                "📋 Cluster Details"
             ])
             
             # Tab 1: Cluster Distribution
-            with tabs[0]:
-                st.markdown('<div class="section-header">📊 Cluster Distribution</div>', unsafe_allow_html=True)
+            with viz_tabs[0]:
+                st.markdown("### Cluster Distribution")
                 
                 cluster_counts = df['cluster'].value_counts().sort_index()
                 
                 col1, col2 = st.columns(2)
                 
                 with col1:
-                    # Bar chart
+                    # Bar Chart
                     fig, ax = plt.subplots(figsize=(10, 6))
                     colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
                     bars = ax.bar(cluster_counts.index, cluster_counts.values, 
                                 color=colors[:len(cluster_counts)], alpha=0.8,
                                 edgecolor='black', linewidth=1.5)
-                    ax.set_title('Number of Customers per Cluster', fontsize=16, fontweight='bold')
+                    ax.set_title('Number of Customers per Cluster', fontsize=14, fontweight='bold')
                     ax.set_xlabel('Cluster', fontsize=12)
                     ax.set_ylabel('Number of Customers', fontsize=12)
                     ax.grid(True, alpha=0.3)
@@ -378,7 +599,7 @@ if st.session_state.df is not None:
                     plt.close()
                 
                 with col2:
-                    # Pie chart
+                    # Pie Chart
                     fig, ax = plt.subplots(figsize=(8, 8))
                     wedges, texts, autotexts = ax.pie(
                         cluster_counts.values,
@@ -388,11 +609,15 @@ if st.session_state.df is not None:
                         startangle=90,
                         textprops={'fontsize': 12}
                     )
-                    ax.set_title('Customer Distribution', fontsize=16, fontweight='bold')
+                    for autotext in autotexts:
+                        autotext.set_color('white')
+                        autotext.set_fontweight('bold')
+                    ax.set_title('Customer Distribution by Cluster', fontsize=14, fontweight='bold')
                     st.pyplot(fig)
                     plt.close()
                 
-                # Cluster summary
+                # Cluster Summary Table
+                st.markdown("### 📋 Cluster Summary")
                 summary_df = pd.DataFrame({
                     'Cluster': cluster_counts.index,
                     'Count': cluster_counts.values,
@@ -401,23 +626,24 @@ if st.session_state.df is not None:
                 summary_df['Percentage'] = summary_df['Percentage'].astype(str) + '%'
                 st.dataframe(summary_df, use_container_width=True, hide_index=True)
             
-            # Tab 2: Cluster Analysis
-            with tabs[1]:
-                st.markdown('<div class="section-header">📈 Cluster Analysis</div>', unsafe_allow_html=True)
+            # Tab 2: Cluster Profiles
+            with viz_tabs[1]:
+                st.markdown("### Cluster Profiles - Radar Chart")
                 
-                cluster_means = df.groupby('cluster')[selected_features].mean()
+                cluster_means = df.groupby('cluster')[features].mean()
                 
                 # Radar Chart
-                st.markdown("### 🎯 Cluster Profiles (Radar Chart)")
+                from math import pi
                 cluster_means_norm = (cluster_means - cluster_means.min()) / (cluster_means.max() - cluster_means.min())
                 
-                categories = selected_features
+                categories = features
                 N = len(categories)
                 angles = [n / float(N) * 2 * pi for n in range(N)]
                 angles += angles[:1]
                 
                 fig, ax = plt.subplots(figsize=(10, 8), subplot_kw=dict(projection='polar'))
                 
+                colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
                 for cluster in range(n_clusters):
                     values = cluster_means_norm.iloc[cluster].values.flatten().tolist()
                     values += values[:1]
@@ -428,47 +654,28 @@ if st.session_state.df is not None:
                 ax.set_xticks(angles[:-1])
                 ax.set_xticklabels([c.replace('_', ' ').title() for c in categories], size=10)
                 ax.set_ylim(0, 1)
-                ax.set_title('Cluster Profiles Comparison', size=16, fontweight='bold', pad=20)
+                ax.set_title('Cluster Profiles Comparison (Normalized)', size=14, fontweight='bold', pad=20)
                 ax.legend(loc='upper right', bbox_to_anchor=(1.3, 1.0))
                 
                 st.pyplot(fig)
                 plt.close()
                 
-                # Detailed cluster profiles
-                st.markdown("### 📊 Detailed Cluster Profiles")
-                for cluster in range(n_clusters):
-                    with st.expander(f"📊 Cluster {cluster} Details", expanded=(cluster==0)):
-                        profile = cluster_means.iloc[cluster]
-                        count = len(df[df['cluster']==cluster])
-                        pct = count / len(df) * 100
-                        
-                        col1, col2 = st.columns(2)
-                        with col1:
-                            st.markdown(f"**Size:** {count} customers ({pct:.1f}%)")
-                            for feature, value in profile.items():
-                                st.metric(
-                                    label=feature.replace('_', ' ').title(),
-                                    value=f"{value:.2f}",
-                                    delta=f"±{df[df['cluster']==cluster][feature].std():.2f}"
-                                )
-                        
-                        with col2:
-                            # Distribution plot for this cluster
-                            fig, ax = plt.subplots(figsize=(8, 5))
-                            for feat in selected_features[:3]:
-                                sns.kdeplot(df[df['cluster']==cluster][feat], 
-                                          label=feat, ax=ax, fill=True, alpha=0.3)
-                            ax.set_title(f'Feature Distribution - Cluster {cluster}')
-                            ax.legend()
-                            st.pyplot(fig)
-                            plt.close()
+                # Box plots by cluster
+                st.markdown("### 📊 Feature Distribution by Cluster")
+                for feature in features[:3]:  # Show top 3 features
+                    fig, ax = plt.subplots(figsize=(10, 5))
+                    df.boxplot(column=feature, by='cluster', ax=ax)
+                    ax.set_title(f'{feature.replace("_", " ").title()} by Cluster', fontsize=12)
+                    ax.set_xlabel('Cluster')
+                    ax.set_ylabel(feature.replace('_', ' ').title())
+                    plt.suptitle('')
+                    st.pyplot(fig)
+                    plt.close()
             
-            # Tab 3: Visualizations
-            with tabs[2]:
-                st.markdown('<div class="section-header">🎨 Advanced Visualizations</div>', unsafe_allow_html=True)
+            # Tab 3: PCA Visualization
+            with viz_tabs[2]:
+                st.markdown("### PCA - Dimensionality Reduction")
                 
-                # PCA Visualization
-                st.markdown("### 🔍 PCA - 2D Visualization")
                 pca = PCA(n_components=2)
                 X_pca = pca.fit_transform(X_scaled)
                 df['pca1'] = X_pca[:, 0]
@@ -480,10 +687,10 @@ if st.session_state.df is not None:
                     fig, ax = plt.subplots(figsize=(10, 8))
                     scatter = ax.scatter(df['pca1'], df['pca2'], 
                                        c=df['cluster'], cmap='viridis', 
-                                       alpha=0.6, s=50)
+                                       alpha=0.6, s=60)
                     ax.set_xlabel('First Principal Component', fontsize=12)
                     ax.set_ylabel('Second Principal Component', fontsize=12)
-                    ax.set_title('Customer Segmentation (PCA)', fontsize=14, fontweight='bold')
+                    ax.set_title('Customer Segmentation - PCA Visualization', fontsize=14, fontweight='bold')
                     plt.colorbar(scatter, label='Cluster')
                     st.pyplot(fig)
                     plt.close()
@@ -495,141 +702,110 @@ if st.session_state.df is not None:
                         color='cluster', 
                         title='Interactive PCA Visualization',
                         labels={'pca1': 'PC1', 'pca2': 'PC2'},
-                        color_continuous_scale='viridis'
+                        color_continuous_scale='viridis',
+                        hover_data=['customer_id'] if 'customer_id' in df.columns else None
                     )
-                    fig.update_traces(marker=dict(size=10, opacity=0.7))
+                    fig.update_traces(marker=dict(size=12, opacity=0.7))
+                    fig.update_layout(height=500)
                     st.plotly_chart(fig, use_container_width=True)
                 
-                # Correlation Heatmap
-                st.markdown("### 🔥 Correlation Heatmap")
+                # Explained variance
+                st.markdown("### 📊 Explained Variance Ratio")
+                explained_variance = pca.explained_variance_ratio_
+                
+                fig, ax = plt.subplots(figsize=(8, 5))
+                ax.bar(['PC1', 'PC2'], explained_variance, color=['#667eea', '#764ba2'])
+                ax.set_ylabel('Explained Variance Ratio')
+                ax.set_title('Variance Explained by Principal Components', fontsize=12)
+                for i, v in enumerate(explained_variance):
+                    ax.text(i, v + 0.01, f'{v:.2%}', ha='center', fontweight='bold')
+                st.pyplot(fig)
+                plt.close()
+            
+            # Tab 4: Correlation Analysis
+            with viz_tabs[3]:
+                st.markdown("### Feature Correlation Matrix")
+                
                 fig, ax = plt.subplots(figsize=(12, 10))
-                corr_matrix = df[selected_features].corr()
+                corr_matrix = df[features].corr()
                 mask = np.triu(np.ones_like(corr_matrix, dtype=bool))
                 sns.heatmap(corr_matrix, mask=mask, annot=True, cmap='coolwarm', 
                            center=0, fmt='.2f', square=True, linewidths=0.5, ax=ax)
-                ax.set_title('Feature Correlation Matrix', fontsize=16, fontweight='bold')
+                ax.set_title('Feature Correlation Matrix', fontsize=14, fontweight='bold')
                 st.pyplot(fig)
                 plt.close()
                 
                 # Pairplot
-                st.markdown("### 📊 Pairplot Distribution")
-                fig = sns.pairplot(df[selected_features[:4] + ['cluster']], 
-                                 hue='cluster', palette='viridis', height=3)
-                st.pyplot(fig)
-                plt.close()
+                st.markdown("### 📊 Pairplot - Feature Relationships")
+                if len(features) <= 5:
+                    fig = sns.pairplot(df[features + ['cluster']], 
+                                     hue='cluster', palette='viridis', height=3,
+                                     diag_kind='kde')
+                    st.pyplot(fig)
+                    plt.close()
+                else:
+                    st.info("Showing first 5 features for pairplot")
+                    fig = sns.pairplot(df[features[:5] + ['cluster']], 
+                                     hue='cluster', palette='viridis', height=3,
+                                     diag_kind='kde')
+                    st.pyplot(fig)
+                    plt.close()
             
-            # Tab 4: Marketing Strategies
-            with tabs[3]:
-                st.markdown('<div class="section-header">🎯 Marketing Strategies</div>', unsafe_allow_html=True)
-                
-                st.info("💡 AI-Powered Marketing Strategy Recommendations")
-                
-                for cluster in range(n_clusters):
-                    profile = cluster_means.iloc[cluster]
-                    
-                    # Determine segment type
-                    if 'spending_score' in selected_features and 'purchase_frequency' in selected_features:
-                        if profile.get('spending_score', 0) > 70 and profile.get('purchase_frequency', 0) > 5:
-                            segment_type = "⭐ Premium Loyal Customers"
-                            strategy = "VIP programs, early access, exclusive events"
-                        elif profile.get('spending_score', 0) > 70:
-                            segment_type = "💰 High-Value Occasional Buyers"
-                            strategy = "Promotional campaigns, retargeting ads, combo deals"
-                        elif profile.get('spending_score', 0) < 40 and profile.get('purchase_frequency', 0) > 3:
-                            segment_type = "🛍️ Budget-Conscious Frequent Shoppers"
-                            strategy = "Bundle offers, loyalty points, referral programs"
-                        else:
-                            segment_type = "📱 Low Engagement Customers"
-                            strategy = "Re-engagement campaigns, comeback offers"
-                    else:
-                        segment_type = f"📊 Segment {cluster}"
-                        strategy = "Standard marketing approach"
-                    
-                    with st.expander(f"🎯 Cluster {cluster}: {segment_type}", expanded=(cluster==0)):
-                        col1, col2 = st.columns([2, 1])
-                        
-                        with col1:
-                            st.markdown(f"""
-                                <div class="cluster-card">
-                                    <h4>📊 Segment Profile</h4>
-                            """, unsafe_allow_html=True)
-                            for feature, value in profile.items():
-                                st.markdown(f"- **{feature.replace('_', ' ').title()}:** {value:.2f}")
-                            st.markdown("</div>", unsafe_allow_html=True)
-                            
-                            st.markdown(f"""
-                                <div style="background:#e8f5e9;padding:1rem;border-radius:8px;border-left:4px solid #43a047;margin-top:1rem;">
-                                    <h4>🎯 Strategy</h4>
-                                    <p>{strategy}</p>
-                                    <p><strong>Focus:</strong> Retention and engagement</p>
-                                    <p><strong>Channels:</strong> Email, Mobile App, Social Media</p>
-                                </div>
-                            """, unsafe_allow_html=True)
-                        
-                        with col2:
-                            count = len(df[df['cluster']==cluster])
-                            pct = count / len(df) * 100
-                            st.metric("📊 Segment Size", f"{count} customers", f"{pct:.1f}%")
-            
-            # Tab 5: ROC & Confusion Matrix (Classification)
-            with tabs[4]:
-                st.markdown('<div class="section-header">📊 ROC & Confusion Matrix</div>', unsafe_allow_html=True)
+            # Tab 5: ROC & Confusion Matrix
+            with viz_tabs[4]:
+                st.markdown("### Classification Validation")
                 
                 st.info("""
-                    ℹ️ **Classification Metrics for Customer Segmentation**
-                    
-                    While clustering is unsupervised, we can create a supervised classifier 
-                    to predict cluster assignments. This helps validate the segmentation quality.
+                ℹ️ **Understanding the Metrics Below**
+                
+                While clustering is unsupervised, we create a classifier to validate the quality 
+                of our segments. This helps us understand how well-separated the clusters are.
                 """)
                 
-                # Create a classifier to predict cluster
+                # Create classifier
                 X_class = X_scaled
                 y_class = df['cluster']
                 
-                # Split data
                 X_train, X_test, y_train, y_test = train_test_split(
                     X_class, y_class, test_size=0.3, random_state=42, stratify=y_class
                 )
                 
-                # Train Random Forest
                 rf = RandomForestClassifier(n_estimators=100, random_state=42, max_depth=10)
                 rf.fit(X_train, y_train)
                 y_pred = rf.predict(X_test)
                 y_prob = rf.predict_proba(X_test)
                 
-                # Confusion Matrix
-                cm = confusion_matrix(y_test, y_pred)
-                
                 col1, col2 = st.columns(2)
                 
                 with col1:
-                    st.markdown("### 🔍 Confusion Matrix")
+                    # Confusion Matrix
+                    cm = confusion_matrix(y_test, y_pred)
                     fig, ax = plt.subplots(figsize=(8, 6))
                     sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
                                xticklabels=[f'Cluster {i}' for i in range(n_clusters)],
                                yticklabels=[f'Cluster {i}' for i in range(n_clusters)])
                     ax.set_xlabel('Predicted', fontsize=12)
                     ax.set_ylabel('Actual', fontsize=12)
-                    ax.set_title('Confusion Matrix - Cluster Prediction', fontsize=14, fontweight='bold')
+                    ax.set_title('Confusion Matrix', fontsize=14, fontweight='bold')
                     st.pyplot(fig)
                     plt.close()
                 
                 with col2:
                     # Classification Report
-                    st.markdown("### 📊 Classification Report")
+                    st.markdown("#### Classification Report")
                     report = classification_report(y_test, y_pred, 
                                                   target_names=[f'Cluster {i}' for i in range(n_clusters)],
                                                   output_dict=True)
                     report_df = pd.DataFrame(report).transpose()
                     st.dataframe(report_df.round(3), use_container_width=True)
                 
-                # ROC Curves (One-vs-Rest)
-                st.markdown("### 📈 ROC Curves - One vs Rest")
+                # ROC Curves
+                st.markdown("#### ROC Curves (One-vs-Rest)")
                 
-                fig, ax = plt.subplots(figsize=(10, 8))
+                fig, ax = plt.subplots(figsize=(10, 7))
+                colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
                 
                 for i in range(n_clusters):
-                    # Convert to binary classification for each class
                     y_binary = (y_test == i).astype(int)
                     fpr, tpr, _ = roc_curve(y_binary, y_prob[:, i])
                     roc_auc = auc(fpr, tpr)
@@ -648,9 +824,9 @@ if st.session_state.df is not None:
                 plt.close()
                 
                 # Feature Importance
-                st.markdown("### 🎯 Feature Importance")
+                st.markdown("#### Feature Importance")
                 feature_importance = pd.DataFrame({
-                    'Feature': selected_features,
+                    'Feature': features,
                     'Importance': rf.feature_importances_
                 }).sort_values('Importance', ascending=True)
                 
@@ -663,106 +839,247 @@ if st.session_state.df is not None:
                 st.pyplot(fig)
                 plt.close()
             
-            # Tab 6: Download Results
-            with tabs[5]:
-                st.markdown('<div class="section-header">💾 Download Results</div>', unsafe_allow_html=True)
+            # Tab 6: Cluster Details
+            with viz_tabs[5]:
+                st.markdown("### Detailed Cluster Information")
                 
-                st.info("📥 Download your segmentation results and analysis")
+                cluster_means = df.groupby('cluster')[features].mean()
                 
-                col1, col2 = st.columns(2)
-                
-                with col1:
-                    # Download cluster assignments
-                    download_df = df[['cluster'] + selected_features].copy()
-                    if 'customer_id' in df.columns:
-                        download_df['customer_id'] = df['customer_id']
-                    
-                    csv = download_df.to_csv(index=False)
-                    st.download_button(
-                        label="📥 Download Cluster Assignments (CSV)",
-                        data=csv,
-                        file_name=f"customer_clusters_{datetime.now().strftime('%Y%m%d')}.csv",
-                        mime="text/csv",
-                        use_container_width=True
-                    )
-                
-                with col2:
-                    # Download summary report
-                    report = f"""
-                    CUSTOMER SEGMENTATION REPORT
-                    ================================
-                    Generated by: Ayush Shukla
-                    Domain: Data Science & AI
-                    Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
-                    
-                    SUMMARY
-                    --------
-                    Total Customers: {len(df)}
-                    Number of Clusters: {n_clusters}
-                    Silhouette Score: {silhouette:.3f}
-                    Inertia: {inertia:,.2f}
-                    
-                    CLUSTER DISTRIBUTION
-                    --------------------
-                    """
-                    for cluster, count in cluster_counts.items():
-                        pct = count / len(df) * 100
-                        report += f"Cluster {cluster}: {count} customers ({pct:.1f}%)\n"
-                    
-                    report += "\nCLUSTER PROFILES\n"
-                    report += "----------------\n"
-                    for cluster in range(n_clusters):
+                for cluster in range(n_clusters):
+                    with st.expander(f"📊 Cluster {cluster} - Details", expanded=(cluster==0)):
                         profile = cluster_means.iloc[cluster]
-                        report += f"\nCluster {cluster}:\n"
-                        for feature, value in profile.items():
-                            report += f"  {feature}: {value:.2f}\n"
-                    
+                        count = len(df[df['cluster']==cluster])
+                        pct = count / len(df) * 100
+                        
+                        col1, col2 = st.columns([2, 1])
+                        
+                        with col1:
+                            st.markdown(f"""
+                                <div class="cluster-card">
+                                    <strong>📊 Profile Characteristics</strong>
+                                </div>
+                            """, unsafe_allow_html=True)
+                            
+                            for feature, value in profile.items():
+                                st.metric(
+                                    label=feature.replace('_', ' ').title(),
+                                    value=f"{value:.2f}",
+                                    delta=f"±{df[df['cluster']==cluster][feature].std():.2f}"
+                                )
+                        
+                        with col2:
+                            st.metric("📊 Cluster Size", f"{count} customers", f"{pct:.1f}%")
+                            
+                            # Determine segment type
+                            if 'spending_score' in features and 'purchase_frequency' in features:
+                                if profile.get('spending_score', 0) > 70 and profile.get('purchase_frequency', 0) > 5:
+                                    segment = "⭐ Premium Loyal"
+                                elif profile.get('spending_score', 0) > 70:
+                                    segment = "💰 High-Value"
+                                elif profile.get('spending_score', 0) < 40 and profile.get('purchase_frequency', 0) > 3:
+                                    segment = "🛍️ Budget Shopper"
+                                else:
+                                    segment = "📱 Low Engagement"
+                                
+                                st.info(f"**Segment Type:** {segment}")
+            
+            # ============================================================================
+            # SECTION 5: DOWNLOAD RESULTS
+            # ============================================================================
+            st.markdown('<div class="section-header">💾 Download Results</div>', unsafe_allow_html=True)
+            
+            col1, col2, col3 = st.columns(3)
+            
+            with col1:
+                # Download cluster assignments
+                download_df = df[['cluster'] + features].copy()
+                if 'customer_id' in df.columns:
+                    download_df['customer_id'] = df['customer_id']
+                
+                csv = download_df.to_csv(index=False)
+                st.download_button(
+                    label="📥 Download Cluster Assignments (CSV)",
+                    data=csv,
+                    file_name=f"customer_clusters_{datetime.now().strftime('%Y%m%d_%H%M')}.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+            
+            with col2:
+                # Download summary report
+                report = f"""
+                CUSTOMER SEGMENTATION REPORT
+                ================================
+                Generated by: Ayush Shukla
+                Domain: Data Science & AI
+                Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+                
+                SUMMARY
+                --------
+                Total Customers: {len(df)}
+                Number of Clusters: {n_clusters}
+                Silhouette Score: {silhouette:.3f}
+                Inertia: {inertia:,.2f}
+                
+                CLUSTER DISTRIBUTION
+                --------------------
+                """
+                for cluster, count in cluster_counts.items():
+                    pct = count / len(df) * 100
+                    report += f"Cluster {cluster}: {count} customers ({pct:.1f}%)\n"
+                
+                report += "\nCLUSTER PROFILES\n"
+                report += "----------------\n"
+                for cluster in range(n_clusters):
+                    profile = cluster_means.iloc[cluster]
+                    report += f"\nCluster {cluster}:\n"
+                    for feature, value in profile.items():
+                        report += f"  {feature}: {value:.2f}\n"
+                
+                st.download_button(
+                    label="📄 Download Summary Report (TXT)",
+                    data=report,
+                    file_name=f"segmentation_report_{datetime.now().strftime('%Y%m%d_%H%M')}.txt",
+                    mime="text/plain",
+                    use_container_width=True
+                )
+            
+            with col3:
+                # Download model
+                if st.session_state.kmeans_model:
+                    import pickle
+                    model_bytes = pickle.dumps(st.session_state.kmeans_model)
                     st.download_button(
-                        label="📄 Download Summary Report (TXT)",
-                        data=report,
-                        file_name=f"segmentation_report_{datetime.now().strftime('%Y%m%d')}.txt",
-                        mime="text/plain",
+                        label="💾 Download Model (PKL)",
+                        data=model_bytes,
+                        file_name=f"kmeans_model_{datetime.now().strftime('%Y%m%d_%H%M')}.pkl",
+                        mime="application/octet-stream",
                         use_container_width=True
                     )
 
-else:
-    # Welcome screen
-    st.markdown("""
-        <div style="text-align:center;padding:3rem;background:#f8f9fa;border-radius:10px;margin:2rem 0;">
-            <h2 style="color:#667eea;">🚀 Welcome to Customer Segmentation Dashboard</h2>
-            <p style="font-size:1.2rem;color:#666;">
-                Upload data, enter manually, or generate sample data to get started
-            </p>
-        </div>
-    """, unsafe_allow_html=True)
-    
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.markdown("""
-            <div style="background:white;padding:1.5rem;border-radius:10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.1);">
-                <h3>📂 Upload CSV</h3>
-                <p>Upload your customer data file</p>
-            </div>
-        """, unsafe_allow_html=True)
-    
-    with col2:
-        st.markdown("""
-            <div style="background:white;padding:1.5rem;border-radius:10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.1);">
-                <h3>✏️ Manual Entry</h3>
-                <p>Enter customer data manually</p>
-            </div>
-        """, unsafe_allow_html=True)
-    
-    with col3:
-        st.markdown("""
-            <div style="background:white;padding:1.5rem;border-radius:10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.1);">
-                <h3>📊 Sample Data</h3>
-                <p>Generate sample customer data</p>
-            </div>
-        """, unsafe_allow_html=True)
+# ============================================================================
+# SECTION 6: DOCUMENTATION
+# ============================================================================
+st.markdown('<div class="section-header">📚 Dashboard Documentation</div>', unsafe_allow_html=True)
 
-# Footer
+doc_tab1, doc_tab2, doc_tab3 = st.tabs(["📖 User Guide", "🔧 Technical Details", "📊 Metrics Explained"])
+
+with doc_tab1:
+    st.markdown("""
+    <div class="doc-section">
+        <h4>📖 How to Use This Dashboard</h4>
+        
+        <p><strong>Step 1: Input Data</strong></p>
+        <ul>
+            <li><strong>Upload CSV:</strong> Upload your customer data file with relevant features</li>
+            <li><strong>Manual Entry:</strong> Add customers individually with their characteristics</li>
+            <li><strong>Sample Data:</strong> Generate synthetic data for testing</li>
+        </ul>
+        
+        <p><strong>Step 2: Configure Model</strong></p>
+        <ul>
+            <li>Select number of clusters (k) in the sidebar</li>
+            <li>Choose features for clustering from the available columns</li>
+            <li>Click "Run Segmentation" to start analysis</li>
+        </ul>
+        
+        <p><strong>Step 3: Explore Results</strong></p>
+        <ul>
+            <li>View cluster distribution and metrics</li>
+            <li>Explore visualizations in different tabs</li>
+            <li>Review cluster profiles and characteristics</li>
+            <li>Download results for further analysis</li>
+        </ul>
+        
+        <p><strong>Step 4: Interpret Insights</strong></p>
+        <ul>
+            <li>Identify distinct customer segments</li>
+            <li>Understand segment characteristics</li>
+            <li>Develop targeted marketing strategies</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
+
+with doc_tab2:
+    st.markdown("""
+    <div class="doc-section">
+        <h4>🔧 Technical Specifications</h4>
+        
+        <p><strong>Algorithm:</strong> K-Means Clustering</p>
+        <ul>
+            <li><strong>Distance Metric:</strong> Euclidean Distance</li>
+            <li><strong>Initialization:</strong> K-Means++ (n_init=10)</li>
+            <li><strong>Max Iterations:</strong> 300</li>
+            <li><strong>Random State:</strong> 42 (reproducible)</li>
+        </ul>
+        
+        <p><strong>Preprocessing:</strong></p>
+        <ul>
+            <li>StandardScaler for feature normalization</li>
+            <li>Automatic handling of missing values</li>
+            <li>Feature selection based on user input</li>
+        </ul>
+        
+        <p><strong>Evaluation Metrics:</strong></p>
+        <ul>
+            <li><strong>Silhouette Score:</strong> Measures cluster cohesion and separation (range: -1 to 1)</li>
+            <li><strong>Inertia:</strong> Within-cluster sum of squares (lower is better)</li>
+            <li><strong>Elbow Method:</strong> Used to determine optimal k</li>
+        </ul>
+        
+        <p><strong>Validation:</strong></p>
+        <ul>
+            <li>Random Forest classifier for cluster validation</li>
+            <li>ROC-AUC curves for each cluster</li>
+            <li>Confusion matrix for prediction accuracy</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
+
+with doc_tab3:
+    st.markdown("""
+    <div class="doc-section">
+        <h4>📊 Metrics Explained</h4>
+        
+        <p><strong>Silhouette Score</strong></p>
+        <ul>
+            <li><strong>Range:</strong> -1 to 1</li>
+            <li><strong>Interpretation:</strong>
+                <ul>
+                    <li>> 0.5: Good clustering (well-separated clusters)</li>
+                    <li>0.25 - 0.5: Fair clustering</li>
+                    <li>< 0.25: Poor clustering (overlapping clusters)</li>
+                </ul>
+            </li>
+        </ul>
+        
+        <p><strong>Inertia</strong></p>
+        <ul>
+            <li><strong>Definition:</strong> Sum of squared distances to nearest centroid</li>
+            <li><strong>Interpretation:</strong> Lower inertia = tighter clusters</li>
+            <li><strong>Note:</strong> Inertia decreases with more clusters (use elbow method)</li>
+        </ul>
+        
+        <p><strong>Confusion Matrix</strong></p>
+        <ul>
+            <li>Shows how well clusters are separated</li>
+            <li>Diagonal values = correctly classified</li>
+            <li>Off-diagonal = misclassifications between clusters</li>
+        </ul>
+        
+        <p><strong>ROC-AUC</strong></p>
+        <ul>
+            <li><strong>Range:</strong> 0 to 1</li>
+            <li><strong>Interpretation:</strong> Higher AUC = better separation</li>
+            <li><strong>0.5:</strong> Random guessing</li>
+            <li><strong>> 0.8:</strong> Excellent separation</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
+
+# ============================================================================
+# FOOTER
+# ============================================================================
 st.markdown("""
     <div class="footer">
         <p>
@@ -771,7 +1088,7 @@ st.markdown("""
             IIT Jammu
         </p>
         <p style="font-size:0.8rem;opacity:0.7;">
-            Built with ❤️ using Streamlit | Customer Segmentation for Targeted Marketing
+            Built with ❤️ using Python, Streamlit, Scikit-learn | Customer Segmentation for Targeted Marketing
         </p>
     </div>
 """, unsafe_allow_html=True)
