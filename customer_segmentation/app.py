@@ -20,12 +20,9 @@ from sklearn.metrics import silhouette_score, confusion_matrix, roc_curve, auc, 
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 import plotly.express as px
-import plotly.graph_objects as go
 from datetime import datetime
 import warnings
 import pickle
-import io
-import base64
 from math import pi
 warnings.filterwarnings('ignore')
 
@@ -108,27 +105,6 @@ st.markdown("""
         border-left: 4px solid #667eea;
         box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
-    .info-box {
-        background: #e8f4fd;
-        padding: 1rem 1.2rem;
-        border-radius: 8px;
-        border-left: 4px solid #3498db;
-        margin: 1rem 0;
-    }
-    .success-box {
-        background: #e8f8f0;
-        padding: 1rem 1.2rem;
-        border-radius: 8px;
-        border-left: 4px solid #27ae60;
-        margin: 1rem 0;
-    }
-    .warning-box {
-        background: #fef9e7;
-        padding: 1rem 1.2rem;
-        border-radius: 8px;
-        border-left: 4px solid #f39c12;
-        margin: 1rem 0;
-    }
     .doc-section {
         background: white;
         padding: 1.5rem;
@@ -157,8 +133,6 @@ if 'df' not in st.session_state:
     st.session_state.df = None
 if 'clustered' not in st.session_state:
     st.session_state.clustered = False
-if 'cluster_labels' not in st.session_state:
-    st.session_state.cluster_labels = None
 if 'kmeans_model' not in st.session_state:
     st.session_state.kmeans_model = None
 if 'scaler' not in st.session_state:
@@ -169,8 +143,6 @@ if 'selected_features' not in st.session_state:
     st.session_state.selected_features = []
 if 'n_clusters' not in st.session_state:
     st.session_state.n_clusters = 4
-if 'sample_generated' not in st.session_state:
-    st.session_state.sample_generated = False
 if 'X_scaled' not in st.session_state:
     st.session_state.X_scaled = None
 if 'silhouette_score' not in st.session_state:
@@ -198,7 +170,6 @@ with st.sidebar:
     st.markdown("### ⚙️ Model Configuration")
     st.markdown("---")
     
-    # Project Info
     with st.expander("👤 Project Info", expanded=False):
         st.markdown("""
         **Name:** Ayush Shukla  
@@ -209,15 +180,12 @@ with st.sidebar:
     
     st.markdown("---")
     
-    # Model Parameters
     st.markdown("#### 🎯 Clustering Parameters")
     
-    # Get current data size for validation
     current_data_size = 0
     if st.session_state.df is not None:
         current_data_size = len(st.session_state.df)
     
-    # Dynamic max clusters based on data size
     max_clusters = min(8, max(2, current_data_size // 10)) if current_data_size > 0 else 8
     
     n_clusters = st.slider(
@@ -229,11 +197,9 @@ with st.sidebar:
     )
     st.session_state.n_clusters = n_clusters
     
-    # Show warning if clusters > samples/10
     if current_data_size > 0 and n_clusters > current_data_size // 10:
         st.warning(f"⚠️ With only {current_data_size} samples, consider using fewer clusters (recommended: {current_data_size//10})")
     
-    # Feature Selection
     st.markdown("#### 📊 Feature Selection")
     default_features = ['age', 'annual_income', 'spending_score', 
                        'purchase_frequency', 'avg_order_value', 
@@ -252,10 +218,8 @@ with st.sidebar:
     
     st.markdown("---")
     
-    # Run Button with validation
     run_button = False
     if st.session_state.df is not None and st.session_state.selected_features:
-        # Check if we have enough data for clustering
         data_size = len(st.session_state.df)
         if data_size >= n_clusters:
             run_button = st.button("🚀 Run Segmentation", use_container_width=True, type="primary")
@@ -270,15 +234,10 @@ with st.sidebar:
             st.warning("⚠️ Please select at least one feature for clustering")
 
 # ============================================================================
-# MAIN CONTENT
-# ============================================================================
-
-# ============================================================================
 # SECTION 1: DATA INPUT
 # ============================================================================
 st.markdown('<div class="section-header">📊 Data Input</div>', unsafe_allow_html=True)
 
-# Create tabs for different input methods
 input_tab1, input_tab2, input_tab3 = st.tabs(["📁 Upload CSV", "✏️ Manual Entry", "📊 Sample Data"])
 
 # Tab 1: Upload CSV
@@ -295,7 +254,6 @@ with input_tab1:
         try:
             df_upload = pd.read_csv(uploaded_file)
             
-            # Validate minimum data size
             if len(df_upload) < 2:
                 st.error("❌ Data file must have at least 2 rows for clustering!")
             else:
@@ -311,7 +269,6 @@ with input_tab1:
                 with st.expander("📋 Data Preview", expanded=False):
                     st.dataframe(df_upload.head(10), use_container_width=True)
                     
-                    # Show column info
                     col_info = pd.DataFrame({
                         'Column': df_upload.columns,
                         'Type': df_upload.dtypes.values,
@@ -360,7 +317,6 @@ with input_tab2:
         st.session_state.manual_entries.append(customer)
         st.success(f"✅ Customer #{customer_id} added successfully!")
     
-    # Show manual entries
     if st.session_state.manual_entries:
         st.markdown("### 📋 Manual Entries")
         manual_df = pd.DataFrame(st.session_state.manual_entries)
@@ -417,14 +373,12 @@ with input_tab3:
                 
                 df_sample = pd.DataFrame(sample_data)
                 
-                # Create realistic correlations
                 df_sample['spending_score'] = (df_sample['annual_income'] / 1000 + 
                                               df_sample['purchase_frequency'] * 5 + 
                                               np.random.normal(0, 10, n)).astype(int).clip(1, 100)
                 df_sample['avg_order_value'] = (df_sample['annual_income'] / 500 + 
                                                np.random.normal(0, 20, n)).astype(int).clip(10, 300)
                 
-                # Create distinct segments
                 mask1 = (df_sample['annual_income'] > 60000) & (df_sample['purchase_frequency'] > 7)
                 df_sample.loc[mask1, 'spending_score'] = (df_sample.loc[mask1, 'spending_score'] * 1.3).clip(1, 100)
                 
@@ -432,7 +386,6 @@ with input_tab3:
                 df_sample.loc[mask2, 'spending_score'] = (df_sample.loc[mask2, 'spending_score'] * 0.7).clip(1, 100)
                 
                 st.session_state.df = df_sample
-                st.session_state.sample_generated = True
                 
                 st.success(f"✅ Sample data generated successfully! **{n}** customers created.")
                 
@@ -445,7 +398,6 @@ with input_tab3:
                 with st.expander("📋 Sample Data Preview", expanded=True):
                     st.dataframe(df_sample.head(10), use_container_width=True)
                     
-                    # Download sample data
                     csv = df_sample.to_csv(index=False)
                     st.download_button(
                         label="📥 Download Sample Data (CSV)",
@@ -456,14 +408,13 @@ with input_tab3:
                     )
 
 # ============================================================================
-# SECTION 2: DATA EXPLORATION (if data exists)
+# SECTION 2: DATA EXPLORATION
 # ============================================================================
 if st.session_state.df is not None:
     df = st.session_state.df.copy()
     
     st.markdown('<div class="section-header">📈 Data Exploration</div>', unsafe_allow_html=True)
     
-    # Basic stats
     col1, col2, col3, col4 = st.columns(4)
     with col1:
         st.markdown(f"""
@@ -497,7 +448,6 @@ if st.session_state.df is not None:
             </div>
         """, unsafe_allow_html=True)
     
-    # Data Summary
     with st.expander("📊 Data Summary", expanded=False):
         st.dataframe(df.describe(), use_container_width=True)
     
@@ -507,28 +457,23 @@ if st.session_state.df is not None:
     if run_button and st.session_state.selected_features:
         with st.spinner("🔄 Running clustering analysis..."):
             try:
-                # Prepare data
                 features = st.session_state.selected_features
                 X = df[features].copy()
                 X = X.fillna(X.mean())
                 
-                # Validate data size vs clusters
                 if len(X) < n_clusters:
                     st.error(f"❌ Not enough data! Need at least {n_clusters} samples, but have {len(X)}")
                     st.stop()
                 
-                # Scale features
                 scaler = StandardScaler()
                 X_scaled = scaler.fit_transform(X)
                 st.session_state.X_scaled = X_scaled
                 st.session_state.scaler = scaler
                 
-                # Apply K-Means with error handling
                 try:
                     kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10, max_iter=300)
                     df['cluster'] = kmeans.fit_predict(X_scaled)
                     st.session_state.kmeans_model = kmeans
-                    st.session_state.cluster_labels = df['cluster']
                 except ValueError as e:
                     if "n_samples" in str(e) and "n_clusters" in str(e):
                         st.error(f"❌ Error: Not enough samples for {n_clusters} clusters. Please reduce the number of clusters or add more data.")
@@ -537,19 +482,16 @@ if st.session_state.df is not None:
                     else:
                         raise e
                 
-                # Calculate metrics
                 silhouette = silhouette_score(X_scaled, df['cluster'])
                 inertia = kmeans.inertia_
                 
                 st.session_state.silhouette_score = silhouette
                 st.session_state.inertia = inertia
-                
                 st.session_state.df = df
                 st.session_state.clustered = True
                 
                 st.markdown('<div class="section-header">🎯 Segmentation Results</div>', unsafe_allow_html=True)
                 
-                # Display metrics
                 col1, col2, col3, col4 = st.columns(4)
                 with col1:
                     st.markdown(f"""
@@ -582,7 +524,6 @@ if st.session_state.df is not None:
                 
                 st.success("✅ Clustering completed successfully!")
                 
-                # Calculate cluster means for later use
                 cluster_means = df.groupby('cluster')[features].mean()
                 st.session_state.cluster_means = cluster_means
                 
@@ -591,7 +532,6 @@ if st.session_state.df is not None:
                 # ============================================================================
                 st.markdown('<div class="section-header">📊 Visualizations</div>', unsafe_allow_html=True)
                 
-                # Create tabs for visualizations
                 viz_tabs = st.tabs([
                     "📊 Cluster Distribution",
                     "📈 Cluster Profiles",
@@ -610,7 +550,6 @@ if st.session_state.df is not None:
                     col1, col2 = st.columns(2)
                     
                     with col1:
-                        # Bar Chart
                         fig, ax = plt.subplots(figsize=(10, 6))
                         colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
                         bars = ax.bar(cluster_counts.index, cluster_counts.values, 
@@ -630,7 +569,6 @@ if st.session_state.df is not None:
                         plt.close()
                     
                     with col2:
-                        # Pie Chart
                         fig, ax = plt.subplots(figsize=(8, 8))
                         wedges, texts, autotexts = ax.pie(
                             cluster_counts.values,
@@ -647,7 +585,6 @@ if st.session_state.df is not None:
                         st.pyplot(fig)
                         plt.close()
                     
-                    # Cluster Summary Table
                     st.markdown("### 📋 Cluster Summary")
                     summary_df = pd.DataFrame({
                         'Cluster': cluster_counts.index,
@@ -663,7 +600,6 @@ if st.session_state.df is not None:
                     
                     cluster_means = df.groupby('cluster')[features].mean()
                     
-                    # Radar Chart
                     categories = features
                     N = len(categories)
                     angles = [n / float(N) * 2 * pi for n in range(N)]
@@ -671,7 +607,6 @@ if st.session_state.df is not None:
                     
                     fig, ax = plt.subplots(figsize=(10, 8), subplot_kw=dict(projection='polar'))
                     
-                    # Normalize data for radar chart
                     cluster_means_norm = (cluster_means - cluster_means.min()) / (cluster_means.max() - cluster_means.min())
                     
                     colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
@@ -691,7 +626,6 @@ if st.session_state.df is not None:
                     st.pyplot(fig)
                     plt.close()
                     
-                    # Box plots by cluster
                     st.markdown("### 📊 Feature Distribution by Cluster")
                     display_features = features[:3] if len(features) > 3 else features
                     for feature in display_features:
@@ -728,7 +662,6 @@ if st.session_state.df is not None:
                         plt.close()
                     
                     with col2:
-                        # Interactive Plotly
                         fig = px.scatter(
                             df, x='pca1', y='pca2', 
                             color='cluster', 
@@ -741,7 +674,6 @@ if st.session_state.df is not None:
                         fig.update_layout(height=500)
                         st.plotly_chart(fig, use_container_width=True)
                     
-                    # Explained variance
                     st.markdown("### 📊 Explained Variance Ratio")
                     explained_variance = pca.explained_variance_ratio_
                     
@@ -767,7 +699,6 @@ if st.session_state.df is not None:
                     st.pyplot(fig)
                     plt.close()
                     
-                    # Pairplot
                     st.markdown("### 📊 Pairplot - Feature Relationships")
                     if len(features) <= 5:
                         fig = sns.pairplot(df[features + ['cluster']], 
@@ -794,7 +725,6 @@ if st.session_state.df is not None:
                     of our segments. This helps us understand how well-separated the clusters are.
                     """)
                     
-                    # Create classifier
                     X_class = X_scaled
                     y_class = df['cluster']
                     
@@ -810,7 +740,6 @@ if st.session_state.df is not None:
                     col1, col2 = st.columns(2)
                     
                     with col1:
-                        # Confusion Matrix
                         cm = confusion_matrix(y_test, y_pred)
                         fig, ax = plt.subplots(figsize=(8, 6))
                         sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
@@ -823,7 +752,6 @@ if st.session_state.df is not None:
                         plt.close()
                     
                     with col2:
-                        # Classification Report
                         st.markdown("#### Classification Report")
                         report = classification_report(y_test, y_pred, 
                                                       target_names=[f'Cluster {i}' for i in range(n_clusters)],
@@ -831,7 +759,6 @@ if st.session_state.df is not None:
                         report_df = pd.DataFrame(report).transpose()
                         st.dataframe(report_df.round(3), use_container_width=True)
                     
-                    # ROC Curves
                     st.markdown("#### ROC Curves (One-vs-Rest)")
                     
                     fig, ax = plt.subplots(figsize=(10, 7))
@@ -855,7 +782,6 @@ if st.session_state.df is not None:
                     st.pyplot(fig)
                     plt.close()
                     
-                    # Feature Importance
                     st.markdown("#### Feature Importance")
                     feature_importance = pd.DataFrame({
                         'Feature': features,
@@ -902,7 +828,6 @@ if st.session_state.df is not None:
                             with col2:
                                 st.metric("📊 Cluster Size", f"{count} customers", f"{pct:.1f}%")
                                 
-                                # Determine segment type
                                 if 'spending_score' in features and 'purchase_frequency' in features:
                                     if profile.get('spending_score', 0) > 70 and profile.get('purchase_frequency', 0) > 5:
                                         segment = "⭐ Premium Loyal"
@@ -928,7 +853,6 @@ if st.session_state.df is not None:
                 col1, col2, col3 = st.columns(3)
                 
                 with col1:
-                    # Download cluster assignments
                     download_df = df[['cluster'] + features].copy()
                     if 'customer_id' in df.columns:
                         download_df['customer_id'] = df['customer_id']
@@ -943,7 +867,6 @@ if st.session_state.df is not None:
                     )
                 
                 with col2:
-                    # Download summary report
                     report = f"""
                     CUSTOMER SEGMENTATION REPORT
                     ================================
@@ -961,6 +884,7 @@ if st.session_state.df is not None:
                     CLUSTER DISTRIBUTION
                     --------------------
                     """
+                    cluster_counts = df['cluster'].value_counts().sort_index()
                     for cluster, count in cluster_counts.items():
                         pct = count / len(df) * 100
                         report += f"Cluster {cluster}: {count} customers ({pct:.1f}%)\n"
@@ -982,7 +906,6 @@ if st.session_state.df is not None:
                     )
                 
                 with col3:
-                    # Download model
                     if st.session_state.kmeans_model:
                         model_bytes = pickle.dumps(st.session_state.kmeans_model)
                         st.download_button(
@@ -1015,6 +938,7 @@ with doc_tab1:
             <li><strong>Manual Entry:</strong> Add customers individually with their characteristics</li>
             <li><strong>Sample Data:</strong> Generate synthetic data for testing</li>
         </ul>
+        <br>
         
         <p><strong>Step 2: Configure Model</strong></p>
         <ul>
@@ -1022,6 +946,7 @@ with doc_tab1:
             <li>Choose features for clustering from the available columns</li>
             <li>Click "Run Segmentation" to start analysis</li>
         </ul>
+        <br>
         
         <p><strong>Step 3: Explore Results</strong></p>
         <ul>
@@ -1030,6 +955,7 @@ with doc_tab1:
             <li>Review cluster profiles and characteristics</li>
             <li>Download results for further analysis</li>
         </ul>
+        <br>
         
         <p><strong>Step 4: Interpret Insights</strong></p>
         <ul>
@@ -1052,6 +978,7 @@ with doc_tab2:
             <li><strong>Max Iterations:</strong> 300</li>
             <li><strong>Random State:</strong> 42 (reproducible)</li>
         </ul>
+        <br>
         
         <p><strong>Preprocessing:</strong></p>
         <ul>
@@ -1059,6 +986,7 @@ with doc_tab2:
             <li>Automatic handling of missing values</li>
             <li>Feature selection based on user input</li>
         </ul>
+        <br>
         
         <p><strong>Evaluation Metrics:</strong></p>
         <ul>
@@ -1066,6 +994,7 @@ with doc_tab2:
             <li><strong>Inertia:</strong> Within-cluster sum of squares (lower is better)</li>
             <li><strong>Elbow Method:</strong> Used to determine optimal k</li>
         </ul>
+        <br>
         
         <p><strong>Validation:</strong></p>
         <ul>
@@ -1092,6 +1021,7 @@ with doc_tab3:
                 </ul>
             </li>
         </ul>
+        <br>
         
         <p><strong>Inertia</strong></p>
         <ul>
@@ -1099,6 +1029,7 @@ with doc_tab3:
             <li><strong>Interpretation:</strong> Lower inertia = tighter clusters</li>
             <li><strong>Note:</strong> Inertia decreases with more clusters (use elbow method)</li>
         </ul>
+        <br>
         
         <p><strong>Confusion Matrix</strong></p>
         <ul>
@@ -1106,6 +1037,7 @@ with doc_tab3:
             <li>Diagonal values = correctly classified</li>
             <li>Off-diagonal = misclassifications between clusters</li>
         </ul>
+        <br>
         
         <p><strong>ROC-AUC</strong></p>
         <ul>
