@@ -359,31 +359,46 @@ with input_tab3:
                 np.random.seed(random_seed)
                 n = sample_size
                 
+                # Generate data with correct types
+                age = np.random.normal(40, 15, n).astype(int).clip(18, 80)
+                annual_income = np.random.normal(50000, 20000, n).astype(int).clip(15000, 150000)
+                spending_score = np.random.normal(50, 25, n).astype(int).clip(1, 100)
+                purchase_frequency = np.random.poisson(5, n).clip(0, 20).astype(int)
+                avg_order_value = np.random.normal(100, 50, n).astype(int).clip(10, 300)
+                days_since_last_purchase = np.random.exponential(30, n).astype(int).clip(0, 180)
+                loyalty_years = np.random.exponential(3, n).astype(int).clip(0, 15)
+                satisfaction_score = np.random.normal(4, 1, n).clip(1, 5)
+                
                 sample_data = {
                     'customer_id': range(1, n + 1),
-                    'age': np.random.normal(40, 15, n).astype(int).clip(18, 80),
-                    'annual_income': np.random.normal(50000, 20000, n).astype(int).clip(15000, 150000),
-                    'spending_score': np.random.normal(50, 25, n).astype(int).clip(1, 100),
-                    'purchase_frequency': np.random.poisson(5, n).clip(0, 20),
-                    'avg_order_value': np.random.normal(100, 50, n).astype(int).clip(10, 300),
-                    'days_since_last_purchase': np.random.exponential(30, n).astype(int).clip(0, 180),
-                    'loyalty_years': np.random.exponential(3, n).astype(int).clip(0, 15),
-                    'satisfaction_score': np.random.normal(4, 1, n).clip(1, 5)
+                    'age': age,
+                    'annual_income': annual_income,
+                    'spending_score': spending_score,
+                    'purchase_frequency': purchase_frequency,
+                    'avg_order_value': avg_order_value,
+                    'days_since_last_purchase': days_since_last_purchase,
+                    'loyalty_years': loyalty_years,
+                    'satisfaction_score': satisfaction_score
                 }
                 
                 df_sample = pd.DataFrame(sample_data)
                 
-                df_sample['spending_score'] = (df_sample['annual_income'] / 1000 + 
-                                              df_sample['purchase_frequency'] * 5 + 
-                                              np.random.normal(0, 10, n)).astype(int).clip(1, 100)
-                df_sample['avg_order_value'] = (df_sample['annual_income'] / 500 + 
-                                               np.random.normal(0, 20, n)).astype(int).clip(10, 300)
+                # Create realistic correlations (ensuring int type)
+                spending_score_corr = (df_sample['annual_income'] / 1000 + 
+                                      df_sample['purchase_frequency'] * 5 + 
+                                      np.random.normal(0, 10, n)).astype(int).clip(1, 100)
+                df_sample['spending_score'] = spending_score_corr
                 
+                avg_order_value_corr = (df_sample['annual_income'] / 500 + 
+                                       np.random.normal(0, 20, n)).astype(int).clip(10, 300)
+                df_sample['avg_order_value'] = avg_order_value_corr
+                
+                # Create distinct segments (with proper int conversion)
                 mask1 = (df_sample['annual_income'] > 60000) & (df_sample['purchase_frequency'] > 7)
-                df_sample.loc[mask1, 'spending_score'] = (df_sample.loc[mask1, 'spending_score'] * 1.3).clip(1, 100)
+                df_sample.loc[mask1, 'spending_score'] = (df_sample.loc[mask1, 'spending_score'] * 1.3).astype(int).clip(1, 100)
                 
                 mask2 = (df_sample['annual_income'] < 40000) & (df_sample['purchase_frequency'] < 3)
-                df_sample.loc[mask2, 'spending_score'] = (df_sample.loc[mask2, 'spending_score'] * 0.7).clip(1, 100)
+                df_sample.loc[mask2, 'spending_score'] = (df_sample.loc[mask2, 'spending_score'] * 0.7).astype(int).clip(1, 100)
                 
                 st.session_state.df = df_sample
                 
