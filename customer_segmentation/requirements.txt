@@ -1,4 +1,3 @@
-# Minimal requirements for the project
 pandas
 numpy
 scikit-learn
@@ -8,3 +7,7 @@ plotly
 streamlit
 scipy
 joblib
+ipykernel
+ipywidgets
+openpyxl
+numba
