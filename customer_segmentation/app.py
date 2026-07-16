@@ -954,26 +954,25 @@ html_block('<div class="section-header">📚 Dashboard Documentation</div>')
 doc_tab1, doc_tab2, doc_tab3 = st.tabs(["📖 User Guide", "🔧 Technical Details", "📊 Metrics Explained"])
 
 with doc_tab1:
+    # NOTE: no blank lines inside this HTML string. A blank line in the
+    # middle of a raw HTML block makes Markdown think the HTML block has
+    # ended, so it falls back to treating the remaining indented lines as
+    # a plain-text/code block (which is why tags were showing up as text).
     html_block("""
     <div class="doc-section">
         <h4>📖 How to Use This Dashboard</h4>
-
         <p><strong>Step 1: Input Data</strong></p>
         <ul>
             <li><strong>Upload CSV:</strong> Upload your customer data file with relevant features</li>
             <li><strong>Manual Entry:</strong> Add customers individually with their characteristics</li>
             <li><strong>Sample Data:</strong> Generate synthetic data for testing</li>
         </ul>
-        <br>
-
         <p><strong>Step 2: Configure Model</strong></p>
         <ul>
             <li>Select number of clusters (k) in the sidebar</li>
             <li>Choose features for clustering from the available columns</li>
             <li>Click "Run Segmentation" to start analysis</li>
         </ul>
-        <br>
-
         <p><strong>Step 3: Explore Results</strong></p>
         <ul>
             <li>View cluster distribution and metrics</li>
@@ -981,8 +980,6 @@ with doc_tab1:
             <li>Review cluster profiles and characteristics</li>
             <li>Download results for further analysis</li>
         </ul>
-        <br>
-
         <p><strong>Step 4: Interpret Insights</strong></p>
         <ul>
             <li>Identify distinct customer segments</li>
@@ -992,11 +989,35 @@ with doc_tab1:
     </div>
     """)
 
+    # Illustrative workflow diagram
+    st.markdown("#### 🗺️ Workflow at a Glance")
+    fig, ax = plt.subplots(figsize=(11, 2.6))
+    steps = ["1. Input Data", "2. Configure\nModel", "3. Explore\nResults", "4. Interpret\nInsights"]
+    step_colors = ['#667eea', '#764ba2', '#f093fb', '#43e97b']
+    box_w, box_h, gap = 2.2, 1.0, 0.6
+    x = 0.2
+    centers = []
+    for i, (label, color) in enumerate(zip(steps, step_colors)):
+        rect = plt.Rectangle((x, 0.3), box_w, box_h, facecolor=color, alpha=0.85,
+                              edgecolor='black', linewidth=1.2, zorder=2)
+        ax.add_patch(rect)
+        ax.text(x + box_w/2, 0.3 + box_h/2, label, ha='center', va='center',
+                 fontsize=10, fontweight='bold', color='white', zorder=3)
+        centers.append(x + box_w)
+        x += box_w + gap
+    for cx in centers[:-1]:
+        ax.annotate('', xy=(cx + gap, 0.8), xytext=(cx, 0.8),
+                     arrowprops=dict(arrowstyle='-|>', color='#2c3e50', linewidth=2))
+    ax.set_xlim(0, x)
+    ax.set_ylim(0, 1.6)
+    ax.axis('off')
+    st.pyplot(fig)
+    plt.close(fig)
+
 with doc_tab2:
     html_block("""
     <div class="doc-section">
         <h4>🔧 Technical Specifications</h4>
-
         <p><strong>Algorithm:</strong> K-Means Clustering</p>
         <ul>
             <li><strong>Distance Metric:</strong> Euclidean Distance</li>
@@ -1004,24 +1025,18 @@ with doc_tab2:
             <li><strong>Max Iterations:</strong> 300</li>
             <li><strong>Random State:</strong> 42 (reproducible)</li>
         </ul>
-        <br>
-
         <p><strong>Preprocessing:</strong></p>
         <ul>
             <li>StandardScaler for feature normalization</li>
             <li>Automatic handling of missing values</li>
             <li>Feature selection based on user input</li>
         </ul>
-        <br>
-
         <p><strong>Evaluation Metrics:</strong></p>
         <ul>
             <li><strong>Silhouette Score:</strong> Measures cluster cohesion and separation (range: -1 to 1)</li>
             <li><strong>Inertia:</strong> Within-cluster sum of squares (lower is better)</li>
             <li><strong>Elbow Method:</strong> Used to determine optimal k</li>
         </ul>
-        <br>
-
         <p><strong>Validation:</strong></p>
         <ul>
             <li>Random Forest classifier for cluster validation</li>
@@ -1031,40 +1046,49 @@ with doc_tab2:
     </div>
     """)
 
+    # Illustrative Elbow Method chart (synthetic example, not live data)
+    st.markdown("#### 📉 Elbow Method — Example")
+    st.caption("Illustrative example showing how inertia typically drops as k increases, with the 'elbow' marking a good choice of k.")
+    example_k = np.arange(1, 10)
+    example_inertia = 900 * np.exp(-0.45 * (example_k - 1)) + 40
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.plot(example_k, example_inertia, 'o-', color='#667eea', linewidth=2, markersize=7)
+    elbow_k = 4
+    ax.annotate('Elbow (good k)', xy=(elbow_k, example_inertia[elbow_k - 1]),
+                xytext=(elbow_k + 1.7, example_inertia[elbow_k - 1] + 150),
+                arrowprops=dict(arrowstyle='-|>', color='#e74c3c', linewidth=1.8),
+                fontsize=10, fontweight='bold', color='#e74c3c')
+    ax.set_xlabel('Number of Clusters (k)', fontsize=11)
+    ax.set_ylabel('Inertia', fontsize=11)
+    ax.set_title('Example Elbow Curve', fontsize=13, fontweight='bold')
+    ax.grid(True, alpha=0.3)
+    st.pyplot(fig)
+    plt.close(fig)
+
 with doc_tab3:
     html_block("""
     <div class="doc-section">
         <h4>📊 Metrics Explained</h4>
-
         <p><strong>Silhouette Score</strong></p>
         <ul>
             <li><strong>Range:</strong> -1 to 1</li>
-            <li><strong>Interpretation:</strong>
-                <ul>
-                    <li>&gt; 0.5: Good clustering (well-separated clusters)</li>
-                    <li>0.25 - 0.5: Fair clustering</li>
-                    <li>&lt; 0.25: Poor clustering (overlapping clusters)</li>
-                </ul>
-            </li>
+            <li><strong>Interpretation:</strong></li>
+            <li>&gt; 0.5: Good clustering (well-separated clusters)</li>
+            <li>0.25 - 0.5: Fair clustering</li>
+            <li>&lt; 0.25: Poor clustering (overlapping clusters)</li>
         </ul>
-        <br>
-
         <p><strong>Inertia</strong></p>
         <ul>
             <li><strong>Definition:</strong> Sum of squared distances to nearest centroid</li>
             <li><strong>Interpretation:</strong> Lower inertia = tighter clusters</li>
             <li><strong>Note:</strong> Inertia decreases with more clusters (use elbow method)</li>
         </ul>
-        <br>
-
         <p><strong>Confusion Matrix</strong></p>
         <ul>
             <li>Shows how well clusters are separated</li>
             <li>Diagonal values = correctly classified</li>
             <li>Off-diagonal = misclassifications between clusters</li>
         </ul>
-        <br>
-
         <p><strong>ROC-AUC</strong></p>
         <ul>
             <li><strong>Range:</strong> 0 to 1</li>
@@ -1074,6 +1098,43 @@ with doc_tab3:
         </ul>
     </div>
     """)
+
+    # Illustrative Silhouette Score scale
+    st.markdown("#### 📏 Silhouette Score Scale — Example")
+    fig, ax = plt.subplots(figsize=(8, 1.8))
+    bounds = [-1, 0.25, 0.5, 1]
+    labels = ['Poor', 'Fair', 'Good']
+    colors_scale = ['#e74c3c', '#f39c12', '#43e97b']
+    for i in range(3):
+        ax.barh(0, bounds[i+1] - bounds[i], left=bounds[i], color=colors_scale[i],
+                edgecolor='black', height=0.6)
+        ax.text((bounds[i] + bounds[i+1]) / 2, 0, labels[i], ha='center', va='center',
+                fontsize=10, fontweight='bold', color='white')
+    ax.axvline(0.62, color='#2c3e50', linewidth=2, linestyle='--')
+    ax.text(0.62, 0.55, 'Example score: 0.62', ha='center', fontsize=9, fontweight='bold')
+    ax.set_xlim(-1, 1)
+    ax.set_ylim(-0.5, 0.9)
+    ax.set_yticks([])
+    ax.set_xlabel('Silhouette Score', fontsize=10)
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Illustrative ROC curve
+    st.markdown("#### 📈 ROC Curve — Example")
+    st.caption("Illustrative example of good vs. random separation between two classes.")
+    fpr_example = np.linspace(0, 1, 100)
+    tpr_good = np.sqrt(fpr_example) ** 0.4
+    fig, ax = plt.subplots(figsize=(7, 5.5))
+    ax.plot(fpr_example, tpr_good, color='#667eea', linewidth=2.5, label='Example model (AUC ≈ 0.87)')
+    ax.plot([0, 1], [0, 1], 'k--', linewidth=1.2, label='Random guessing (AUC = 0.5)')
+    ax.fill_between(fpr_example, tpr_good, fpr_example, color='#667eea', alpha=0.1)
+    ax.set_xlabel('False Positive Rate', fontsize=11)
+    ax.set_ylabel('True Positive Rate', fontsize=11)
+    ax.set_title('Example ROC Curve', fontsize=13, fontweight='bold')
+    ax.legend(loc='lower right')
+    ax.grid(True, alpha=0.3)
+    st.pyplot(fig)
+    plt.close(fig)
 
 # ============================================================================
 # FOOTER
