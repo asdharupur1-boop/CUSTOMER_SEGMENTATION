@@ -1,499 +1,235 @@
-Customer Segmentation for Targeted Marketing
-AI-Powered Customer Intelligence for Data-Driven Marketing Strategies
-📋 Table of Contents
-Overview
+# Customer Segmentation Dashboard
 
-Features
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.9%2B-blue?logo=python&logoColor=white" alt="Python Version">
+  <img src="https://img.shields.io/badge/Framework-Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/ML-scikit--learn-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
+  <img src="https://img.shields.io/badge/Status-Active-success" alt="Status">
+</p>
 
-Project Structure
+An interactive, end-to-end web application for unsupervised customer segmentation using K-Means clustering, developed as an individual project for the **Data Science & Artificial Intelligence Internship, IIT Jammu**.
 
-Installation
+**Author:** Ayush Shukla
+**Domain:** Data Science & Artificial Intelligence
+**Institution:** Indian Institute of Technology, Jammu
 
-Usage
+---
 
-Dataset
+## Table of Contents
 
-Model Architecture
+1. [Abstract](#1-abstract)
+2. [Problem Statement](#2-problem-statement)
+3. [Key Features](#3-key-features)
+4. [Methodology](#4-methodology)
+5. [System Architecture](#5-system-architecture)
+6. [Technology Stack](#6-technology-stack)
+7. [Project Structure](#7-project-structure)
+8. [Installation](#8-installation)
+9. [Usage Guide](#9-usage-guide)
+10. [Input Data Specification](#10-input-data-specification)
+11. [Evaluation Metrics](#11-evaluation-metrics)
+12. [Results](#12-results)
+13. [Limitations](#13-limitations)
+14. [Future Enhancements](#14-future-enhancements)
+15. [Contributing](#15-contributing)
+16. [License](#16-license)
+17. [Acknowledgements](#17-acknowledgements)
+18. [Contact](#18-contact)
 
-Results & Insights
+---
 
-Dashboard
+## 1. Abstract
 
-Technology Stack
+Customer segmentation is a foundational technique in targeted marketing, enabling organizations to group customers with similar behavioral and demographic characteristics and design differentiated engagement strategies for each group. This project implements a complete, interactive segmentation pipeline — from data ingestion to clustering, statistical validation, and business interpretation — packaged as a self-service Streamlit dashboard requiring no coding expertise from the end user.
 
-Contributing
+## 2. Problem Statement
 
-License
+Businesses often treat their customer base as a single homogeneous group, resulting in generic marketing strategies that fail to account for meaningful differences in spending behavior, engagement, and loyalty. This project addresses that gap by applying unsupervised machine learning (K-Means clustering) to identify distinct, actionable customer segments and by surfacing the statistical evidence needed to trust and act on those segments.
 
-🎯 Overview
-Customer Segmentation for Targeted Marketing is a comprehensive machine learning application that leverages K-Means clustering to automatically identify distinct customer segments based on demographic and behavioral data. This project enables businesses to understand their customer base at a granular level, develop personalized marketing strategies, and optimize resource allocation for maximum ROI.
+## 3. Key Features
 
-Key Objectives
-Identify natural customer groupings using unsupervised learning
+- **Flexible data ingestion**
+  - CSV upload for existing customer datasets
+  - Manual single-record entry for ad-hoc analysis
+  - Synthetic data generation for demonstration and testing
+- **Configurable clustering pipeline**
+  - Adjustable number of clusters (k), constrained automatically based on dataset size
+  - User-selectable clustering features
+  - Automated preprocessing (missing value imputation, standardization)
+- **Comprehensive visual analytics**
+  - Cluster size distribution (bar and pie charts)
+  - Normalized radar chart of cluster profiles
+  - Per-feature distribution comparison across clusters (box plots)
+  - Dimensionality reduction via PCA (static and interactive scatter plots)
+  - Feature correlation heatmap and pairwise relationship plots
+- **Statistical validation of cluster quality**
+  - Silhouette score and inertia
+  - Random Forest–based classification validation with confusion matrix
+  - One-vs-rest ROC curves and AUC per cluster
+  - Feature importance ranking
+- **Business-oriented interpretation**
+  - Automatic segment labeling (e.g., Premium Loyal, High-Value, Budget Shopper) with suggested marketing strategy per cluster
+- **Exportable outputs**
+  - Cluster assignments (CSV)
+  - Summary report (TXT)
+  - Serialized trained model (PKL)
+- **In-app documentation**
+  - User guide, technical specification, and metrics glossary, each illustrated with example charts
 
-Analyze customer behavior patterns and characteristics
+## 4. Methodology
 
-Develop targeted marketing strategies for each segment
+1. **Data Preprocessing** — Missing numeric values are imputed with column means; selected features are standardized using `StandardScaler` to ensure equal weighting during distance-based clustering.
+2. **Clustering** — K-Means (`k-means++` initialization, `n_init=10`, `max_iter=300`, `random_state=42`) partitions customers into *k* segments based on the standardized feature space.
+3. **Dimensionality Reduction** — Principal Component Analysis (PCA) projects the standardized feature space into two dimensions for visual inspection of cluster separation.
+4. **Cluster Validation** — Since clustering is unsupervised, a supervised Random Forest classifier is trained to predict cluster labels from the same features. High classification accuracy and AUC indicate that the clusters are well-separated and internally consistent, rather than arbitrary.
+5. **Interpretation** — Cluster centroids (mean feature values) are used to characterize each segment and map it to an actionable marketing archetype.
 
-Visualize insights through an interactive dashboard
+## 5. System Architecture
 
-Enable data-driven decision making for marketing teams
+```
+┌──────────────────┐     ┌───────────────────┐     ┌────────────────────┐
+│   Data Input      │ ──▶ │  Preprocessing     │ ──▶ │  K-Means Clustering │
+│ CSV / Manual /     │     │  Imputation +      │     │  (k-means++)        │
+│ Synthetic          │     │  StandardScaler    │     │                     │
+└──────────────────┘     └───────────────────┘     └─────────┬──────────┘
+                                                               │
+                          ┌───────────────────┐     ┌─────────▼──────────┐
+                          │  Business          │ ◀── │  Validation         │
+                          │  Interpretation &   │     │  Silhouette, PCA,   │
+                          │  Export             │     │  RF classifier, ROC │
+                          └───────────────────┘     └────────────────────┘
+```
 
-Business Impact
-40% Increase in Customer Lifetime Value
+## 6. Technology Stack
 
-50% Improvement in Marketing Conversion Rates
+| Layer               | Technology                                             |
+|----------------------|----------------------------------------------------------|
+| Application / UI      | Streamlit                                                |
+| Data Handling         | pandas, NumPy                                            |
+| Machine Learning       | scikit-learn (`KMeans`, `PCA`, `RandomForestClassifier`) |
+| Visualization          | Matplotlib, Seaborn, Plotly                              |
+| Model Persistence      | pickle                                                   |
+| Language                | Python 3.9+                                              |
 
-23% Higher Customer Retention
+## 7. Project Structure
 
-30% Growth in Average Order Value
+```
+customer-segmentation-dashboard/
+├── app.py                 # Main Streamlit application
+├── requirements.txt        # Python dependencies
+├── README.md               # Project documentation
+├── LICENSE                 # License file
+├── .gitignore              # Files/folders excluded from version control
+└── assets/                 # Screenshots and demo media (optional)
+```
 
-67% Better Marketing ROI
+## 8. Installation
 
-✨ Features
-📊 Data Management
-Synthetic Data Generation: Create realistic customer datasets
+### Prerequisites
 
-CSV Upload: Upload custom customer data files
+- Python 3.9 or later
+- pip package manager
 
-Data Preview: Interactive data exploration with filtering
+### Setup
 
-Feature Selection: Choose attributes for clustering analysis
+```bash
+# Clone the repository
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
 
-Missing Value Handling: Automated data cleaning
-
-🤖 Machine Learning
-K-Means Clustering: Unsupervised learning for customer segmentation
-
-Elbow Method: Determine optimal number of clusters
-
-Silhouette Score: Validate cluster quality (0.42 achieved)
-
-PCA Visualization: Dimensionality reduction for 2D plotting
-
-Feature Engineering: Automated preprocessing pipeline
-
-📈 Analytics & Insights
-Cluster Profiling: Detailed segment characteristics
-
-Customer Distribution: Visual cluster size analysis
-
-Correlation Analysis: Feature relationship mapping
-
-Demographic Analysis: Age, income, and behavior patterns
-
-Spending Analysis: Purchase frequency and value metrics
-
-🎯 Marketing Strategy Engine
-Segment Classification: Automatic customer grouping
-
-Strategy Generation: AI-powered marketing recommendations
-
-Channel Optimization: Recommended communication channels
-
-Messaging Personalization: Tailored content per segment
-
-Offer Design: Segment-specific promotional strategies
-
-🎨 Interactive Dashboard
-Real-time Analysis: Instant results visualization
-
-Customizable Parameters: Adjustable cluster count (k=2-8)
-
-Multiple Viewpoints: Various chart types and layouts
-
-Export Functionality: Download results and reports
-
-User-Friendly Interface: Intuitive controls and navigation
-
-📁 Project Structure
-text
-customer_segmentation_project/
-│
-├── app/
-│   └── streamlit_app.py              # Interactive Streamlit dashboard
-│
-├── data/
-│   ├── synthetic_customer_data.csv   # Generated sample data
-│   ├── customer_clusters.csv         # Clustering results
-│   ├── marketing_strategies.csv      # Segment strategies
-│   ├── segmentation_report.txt       # Summary report
-│   └── visualizations/
-│       ├── feature_distributions.png
-│       ├── correlation_matrix.png
-│       ├── elbow_silhouette_analysis.png
-│       ├── pca_clusters.png
-│       ├── cluster_distributions.png
-│       └── radar_chart.png
-│
-├── models/
-│   ├── kmeans_model.pkl              # Trained K-Means model
-│   └── scaler.pkl                    # Fitted StandardScaler
-│
-├── notebooks/
-│   └── customer_segmentation_analysis.ipynb  # Jupyter notebook
-│
-├── requirements.txt                   # Project dependencies
-├── README.md                         # Project documentation
-├── LICENSE                           # MIT License
-└── .gitignore                        # Git ignore file
-🚀 Installation
-Prerequisites
-Python 3.8 or higher
-
-pip package manager
-
-Git (optional)
-
-Step-by-Step Setup
-Clone the Repository
-
-bash
-git clone https://github.com/yourusername/customer-segmentation.git
-cd customer-segmentation
-Create Virtual Environment
-
-bash
-# For Linux/Mac
-python3 -m venv venv
-source venv/bin/activate
-
-# For Windows
+# Create and activate a virtual environment (recommended)
 python -m venv venv
-venv\Scripts\activate
-Install Dependencies
+source venv/bin/activate        # Windows: venv\Scripts\activate
 
-bash
+# Install dependencies
 pip install -r requirements.txt
-Create Directories
+```
 
-bash
-mkdir -p data models notebooks app
-mkdir -p data/visualizations
-Verify Installation
+### Running the application
 
-bash
-python -c "import pandas, numpy, sklearn, matplotlib, seaborn, plotly, streamlit; print('✅ All packages installed successfully!')"
-💻 Usage
-Running the Jupyter Notebook
-Start Jupyter Notebook
+```bash
+streamlit run app.py
+```
 
-bash
-jupyter notebook notebooks/customer_segmentation_analysis.ipynb
-Execute All Cells
+The application will launch in your default browser at `http://localhost:8501`.
 
-Run all cells sequentially
+## 9. Usage Guide
 
-The notebook will generate synthetic data, perform clustering, and save results
+| Step | Action |
+|------|--------|
+| 1 | Load data via the **Upload CSV**, **Manual Entry**, or **Sample Data** tab |
+| 2 | Configure the number of clusters (k) and select clustering features in the sidebar |
+| 3 | Click **Run Segmentation** to execute the pipeline |
+| 4 | Review results across the Cluster Distribution, Cluster Profiles, PCA, Correlation, ROC/Confusion Matrix, and Cluster Details tabs |
+| 5 | Export cluster assignments, a summary report, or the trained model from the Download Results section |
 
-View Results
+## 10. Input Data Specification
 
-Check data/ folder for generated files
+When uploading a CSV, the following numeric columns are recognized (any subset is acceptable):
 
-Check data/visualizations/ for plots
+| Column                    | Description                        |
+|----------------------------|--------------------------------------|
+| `age`                      | Customer age                         |
+| `annual_income`             | Annual income (currency units)      |
+| `spending_score`            | Spending score (1–100)              |
+| `purchase_frequency`        | Purchases per month                 |
+| `avg_order_value`           | Average order value (currency units)|
+| `days_since_last_purchase`  | Recency of last purchase (days)     |
+| `loyalty_years`             | Customer tenure (years)             |
 
-Check models/ for saved model files
+Only recognized columns present in the uploaded file become available for feature selection.
 
-Running the Streamlit Dashboard
-Launch Dashboard
+## 11. Evaluation Metrics
 
-bash
-streamlit run app/streamlit_app.py
-Access Application
+| Metric              | Range     | Interpretation                                                  |
+|----------------------|-----------|-------------------------------------------------------------------|
+| Silhouette Score      | −1 to 1   | `> 0.5` good separation · `0.25–0.5` fair · `< 0.25` poor         |
+| Inertia               | ≥ 0       | Within-cluster sum of squares; lower is tighter, evaluate via elbow method |
+| ROC-AUC               | 0 to 1    | `0.5` random · `> 0.8` strong cluster separability                |
 
-Open browser to http://localhost:8501
+## 12. Results
 
-Upload CSV file or generate sample data
+The dashboard produces segment-level outputs suitable for downstream marketing decision-making, including per-cluster size, statistical profile (mean and standard deviation per feature), and a recommended engagement strategy. Actual results are data-dependent and generated at runtime; no results are hardcoded.
 
-Adjust parameters and explore results
+## 13. Limitations
 
-Using the Dashboard
+- K-Means assumes roughly spherical, similarly sized clusters and is sensitive to feature scaling and outliers.
+- The number of clusters (k) must be specified in advance; the elbow method example in the documentation tab is illustrative, not computed from the loaded dataset.
+- Classification validation reflects how separable the current clustering is, not ground-truth segment correctness, since true labels do not exist in unsupervised settings.
 
-Upload: Upload your customer CSV data
+## 14. Future Enhancements
 
-Configure: Select features and set cluster count
+- Automated optimal-k selection via elbow/silhouette sweep on the loaded dataset
+- Support for alternative clustering algorithms (DBSCAN, Hierarchical Clustering, Gaussian Mixture Models)
+- Persistent storage/database integration for larger datasets
+- User authentication and saved session history
+- Deployment to Streamlit Community Cloud with a public demo link
 
-Analyze: Click "Run Customer Segmentation"
+## 15. Contributing
 
-Explore: Navigate through tabs for different views
+Contributions are welcome. To propose a change:
 
-Export: Download results and reports
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push to the branch: `git push origin feature/your-feature`
+5. Open a Pull Request describing the change
 
-📊 Dataset
-Dataset Overview
-The project uses a synthetic dataset that simulates real-world customer behavior, generated with deliberate correlations to create distinct segments.
-
-Features Description
-Feature	Description	Type	Range
-customer_id	Unique customer identifier	Integer	1-1000
-age	Customer age in years	Integer	18-80
-annual_income	Yearly income in USD	Integer	$15,000-$150,000
-spending_score	Spending behavior (1-100)	Integer	1-100
-purchase_frequency	Monthly purchase count	Integer	0-20
-avg_order_value	Average transaction value	Integer	$10-$300
-days_since_last_purchase	Days since last transaction	Integer	0-180
-loyalty_years	Years as customer	Integer	0-15
-satisfaction_score	Customer satisfaction rating	Float	1.0-5.0
-Sample Data Generation
-python
-import pandas as pd
-import numpy as np
+## 16. License
 
-np.random.seed(42)
-n_customers = 1000
+This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for details.
 
-data = {
-    'customer_id': range(1, n_customers + 1),
-    'age': np.random.normal(40, 15, n_customers).astype(int),
-    'annual_income': np.random.normal(50000, 20000, n_customers).astype(int),
-    'spending_score': np.random.normal(50, 25, n_customers).astype(int),
-    'purchase_frequency': np.random.poisson(5, n_customers),
-    'avg_order_value': np.random.normal(100, 50, n_customers).astype(int),
-    'days_since_last_purchase': np.random.exponential(30, n_customers).astype(int),
-    'loyalty_years': np.random.exponential(3, n_customers).astype(int),
-    'satisfaction_score': np.random.normal(4, 1, n_customers).clip(1, 5)
-}
+## 17. Acknowledgements
 
-df = pd.DataFrame(data)
-df.to_csv('data/synthetic_customer_data.csv', index=False)
-print(f"✅ Generated data for {len(df)} customers")
-🧠 Model Architecture
-K-Means Clustering Algorithm
-K-Means is an unsupervised machine learning algorithm that partitions data into K distinct, non-overlapping subgroups (clusters).
+This project was developed as part of the Data Science & Artificial Intelligence Internship program at the Indian Institute of Technology, Jammu.
 
-Algorithm Steps:
+## 18. Contact
 
-Initialization: Randomly select K points as initial centroids
+**Ayush Shukla**
+Data Science & Artificial Intelligence Internship, IIT Jammu
 
-Assignment: Assign each data point to the nearest centroid
-
-Update: Recalculate centroids as the mean of assigned points
-
-Iteration: Repeat steps 2-3 until convergence
-
-Mathematical Formulation:
-
-Objective Function (Inertia):
-
-text
-J = Σᵢ Σⱼ ||xᵢ - μⱼ||²
-Cluster Assignment:
-
-text
-Cᵢ = argminⱼ ||xᵢ - μⱼ||²
-Centroid Update:
-
-text
-μⱼ = (1/|Cⱼ|) Σᵢ∈Cⱼ xᵢ
-Implementation Pipeline
-python
-from sklearn.preprocessing import StandardScaler
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-
-# Feature selection
-features = ['age', 'annual_income', 'spending_score', 
-            'purchase_frequency', 'avg_order_value',
-            'days_since_last_purchase', 'loyalty_years']
-
-# Data preprocessing
-scaler = StandardScaler()
-X_scaled = scaler.fit_transform(df[features])
-
-# Model training
-kmeans = KMeans(n_clusters=4, random_state=42, n_init=10)
-df['cluster'] = kmeans.fit_predict(X_scaled)
-
-# Evaluation
-silhouette = silhouette_score(X_scaled, df['cluster'])
-print(f"Silhouette Score: {silhouette:.3f}")
-📈 Results & Insights
-Optimal Clustering Configuration
-Parameter	Value
-Number of Clusters	4
-Silhouette Score	0.42
-Inertia	245.67
-Total Customers	1000
-Cluster Distribution
-Cluster	Count	Percentage
-Cluster 0	320	32.0%
-Cluster 1	280	28.0%
-Cluster 2	230	23.0%
-Cluster 3	170	17.0%
-Identified Customer Segments
-1️⃣ Premium Loyal Customers (32%)
-Profile: High income ($85,000+), frequent purchases (8+/month), high spending (75+), 5+ years loyalty
-
-Strategy: VIP programs, early access, exclusive events, referral bonuses
-
-Channels: Email, Mobile App, SMS
-
-2️⃣ High-Value Occasional Buyers (28%)
-Profile: High income ($75,000+), high spending (70+), moderate frequency (3-5/month)
-
-Strategy: Promotional campaigns, retargeting ads, combo deals, free shipping
-
-Channels: Email, Social Media, Retargeting Ads
-
-3️⃣ Budget-Conscious Frequent Shoppers (23%)
-Profile: Moderate income ($40,000-$60,000), high frequency (6+/month), price-sensitive
-
-Strategy: Bundle offers, loyalty points, referral programs
-
-Channels: Email, In-app notifications, WhatsApp
-
-4️⃣ Low Engagement Customers (17%)
-Profile: Low income ($35,000-), low spending (35-), infrequent purchases (1-3/month)
-
-Strategy: Re-engagement campaigns, comeback offers, first-purchase discounts
-
-Channels: SMS, Push Notifications, Email
-
-🎨 Dashboard
-Features
-Data Upload & Management
-
-Upload CSV files
-
-Preview data
-
-Generate sample data
-
-Clustering Parameters
-
-Select number of clusters (k)
-
-Choose features for clustering
-
-Real-time execution
-
-Visualization Suite
-
-Cluster distribution (bar & pie charts)
-
-PCA 2D visualization
-
-Interactive Plotly charts
-
-Correlation heatmap
-
-Radar charts for cluster comparison
-
-Cluster Analysis
-
-Detailed cluster profiles
-
-Feature distribution by cluster
-
-Cluster size and percentages
-
-Marketing Strategy Engine
-
-AI-powered strategy recommendations
-
-Personalized offers per cluster
-
-Recommended channels
-
-Segment-specific messaging
-
-Download Options
-
-Cluster assignments (CSV)
-
-Summary report (TXT)
-
-Marketing strategies (CSV)
-
-Visualizations (PNG)
-
-Dashboard Preview
-bash
-streamlit run app/streamlit_app.py
-🛠️ Technology Stack
-Core Libraries
-Category	Libraries	Version
-Data Processing	Pandas, NumPy	2.2.2, 1.26.4
-Machine Learning	Scikit-learn	1.5.1
-Visualization	Matplotlib, Seaborn, Plotly	3.9.2, 0.13.2, 5.24.0
-Web Application	Streamlit	1.37.1
-Utilities	SciPy, Joblib	1.13.1, 1.4.2
-Development	Jupyter, IPykernel	6.29.5
-Installation
-bash
-pip install -r requirements.txt
-Requirements File
-txt
-pandas==2.2.2
-numpy==1.26.4
-scikit-learn==1.5.1
-matplotlib==3.9.2
-seaborn==0.13.2
-plotly==5.24.0
-streamlit==1.37.1
-scipy==1.13.1
-joblib==1.4.2
-ipykernel==6.29.5
-🤝 Contributing
-We welcome contributions! Please follow these steps:
-
-Fork the Repository
-
-Create a Feature Branch
-
-bash
-git checkout -b feature/AmazingFeature
-Commit Changes
-
-bash
-git commit -m 'Add some AmazingFeature'
-Push to Branch
-
-bash
-git push origin feature/AmazingFeature
-Open a Pull Request
-
-Contribution Guidelines
-Follow PEP 8 style guide
-
-Write clear commit messages
-
-Add tests for new features
-
-Update documentation
-
-Ensure code runs without errors
-
-📄 License
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-🙏 Acknowledgments
-IIT Jammu - Data Science and AI Internship Program
-
-Faculty and Mentors - For guidance and support
-
-Open Source Community - For excellent tools and libraries
-
-📞 Contact
-Project Lead: Ayush Shukla
-Domain: Data Science & Artificial Intelligence
-Institution: IIT Jammu
-Email: [your.email@example.com]
-GitHub: github.com/yourusername
-
-🔗 Links
-Streamlit Dashboard
-
-GitHub Repository
-
-Documentation
-
-Issue Tracker
-
-⭐ Show your support
-Give a ⭐️ if this project helped you!
-
-"The aim of marketing is to know and understand the customer so well the product or service fits him and sells itself."
-— Peter Drucker
-
-Made with ❤️ by Ayush Shukla | IIT Jammu | Data Science & AI Internship# CUSTOMER_SEGMENTATION
+<p>
+  <a href="https://github.com/<your-username>"><img src="https://img.shields.io/badge/GitHub-Profile-181717?logo=github&logoColor=white" alt="GitHub"></a>
+  <a href="https://linkedin.com/in/<your-linkedin>"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+</p>
